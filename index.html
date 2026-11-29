@@ -3,93 +3,410 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KolpoLipi Admin Panel</title>
+  <title>Kolpo Lipi — Admin Panel</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #f3f4f6; color: #111827; padding: 20px; }
-    .container { max-width: 980px; margin: 0 auto; }
-    .header { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 16px 20px; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    .card { background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    h2 { margin: 0 0 12px; font-size: 18px; }
-    input, textarea, select { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; margin-bottom: 10px; font-size: 14px; }
-    button { padding: 8px 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; margin-right: 6px; margin-bottom: 6px; }
-    .btn-primary { background: #2563eb; color: #fff; }
-    .btn-success { background: #16a34a; color: #fff; }
-    .btn-danger { background: #dc2626; color: #fff; }
-    .btn-warn { background: #d97706; color: #fff; }
-    .item { border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #fafafa; }
-    .meta { font-size: 12px; color: #6b7280; margin-top: 4px; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #e5e7eb; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { background: #f0f2f5; color: #050505; padding: 20px; line-height: 1.5; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    .topbar {
+      background: #ffffff;
+      padding: 18px 22px;
+      border-radius: 16px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .topbar h1 { font-size: 22px; color: #1877f2; }
+    .topbar p { font-size: 13px; color: #65676b; }
+    .status-bar {
+      background: #e7f0ff;
+      color: #1877f2;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .status-bar.error {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .stat-card {
+      background: #ffffff;
+      padding: 16px 18px;
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+    .stat-label { font-size: 12px; color: #65676b; font-weight: 600; }
+    .stat-value { font-size: 24px; font-weight: 700; color: #050505; margin-top: 4px; }
+    .card {
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      margin-bottom: 18px;
+    }
+    .card h2 { font-size: 18px; margin-bottom: 14px; color: #050505; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 13px; font-weight: 600; color: #1c1e21; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ccd0d5;
+      border-radius: 10px;
+      font-size: 14px;
+      background: #f7f8fa;
+      color: #050505;
+    }
+    .field textarea { min-height: 76px; resize: vertical; }
+    .checks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f0f2f5;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    button:hover { opacity: 0.9; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .primary { background: #1877f2; color: #ffffff; }
+    .success { background: #16a34a; color: #ffffff; }
+    .warning { background: #d97706; color: #ffffff; }
+    .danger { background: #dc2626; color: #ffffff; }
+    .secondary { background: #e4e6eb; color: #050505; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left;
+      padding: 11px 10px;
+      border-bottom: 1px solid #e4e6eb;
+      vertical-align: top;
+    }
+    th { background: #f7f8fa; font-weight: 700; color: #1c1e21; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .b-pending { background: #fef3c7; color: #92400e; }
+    .b-approved, .b-paid { background: #dcfce7; color: #166534; }
+    .b-rejected { background: #fee2e2; color: #991b1b; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .preview-box {
+      max-width: 520px;
+      max-height: 160px;
+      overflow-y: auto;
+      background: #f7f8fa;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-top: 6px;
+      font-size: 12px;
+      color: #333;
+      white-space: pre-wrap;
+    }
+    .notif-log-item {
+      border: 1px solid #e4e6eb;
+      background: #f7f8fa;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #18191a;
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      transform: translateY(12px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
   <div class="container">
-    <div class="header">
+    <div class="topbar">
       <div>
-        <strong>KolpoLipi Admin Control Center</strong>
-        <div class="meta">Notifications, Chapters & Payouts</div>
+        <h1>📚 Kolpo Lipi — Admin Panel</h1>
+        <p>গল্পের পর্ব অনুমোদন, রাইটার অ্যাপ্রুভাল, উইথড্র, নোটিফিকেশন ও অ্যাপ সেটিংস নিয়ন্ত্রণ</p>
       </div>
-      <span class="badge" id="statusBadge">Connecting...</span>
+      <div class="row-actions">
+        <button type="button" class="secondary" data-scroll="notificationsSection">নোটিফিকেশন</button>
+        <button type="button" class="secondary" data-scroll="chaptersSection">গল্পের পর্ব</button>
+        <button type="button" class="secondary" data-scroll="writersSection">রাইটার ও অ্যাপ্রুভাল</button>
+        <button type="button" class="secondary" data-scroll="payoutsSection">উইথড্র রিকোয়েস্ট</button>
+      </div>
     </div>
 
-    <!-- Custom Notification & Announcement -->
-    <div class="card">
+    <div class="status-bar" id="connectionStatus">Firestore সংযোগ যাচাই করা হচ্ছে...</div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">মোট পর্ব</div>
+        <div class="stat-value" id="statTotalChapters">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pending পর্ব</div>
+        <div class="stat-value" id="statPendingChapters">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">মোট রাইটার</div>
+        <div class="stat-value" id="statTotalWriters">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pending উইথড্র</div>
+        <div class="stat-value" id="statPendingPayouts">0</div>
+      </div>
+    </div>
+
+    <div class="card" id="notificationsSection">
       <h2>🔔 কাস্টম নোটিফিকেশন ও ঘোষণা পাঠান</h2>
-      <select id="notifTargetScope">
-        <option value="ALL_USERS">সব ইউজারকে (Announcement)</option>
-        <option value="SPECIFIC_USER">নির্দিষ্ট User ID / Writer ID</option>
-      </select>
-      <input type="text" id="notifRecipientId" placeholder="Recipient ID (যেমন: user_017XXXXXXXX বা writer_017XXXXXXXX)" style="display:none;" />
-      <input type="text" id="notifTitle" placeholder="নোটিফিকেশনের শিরোনাম" />
-      <textarea id="notifMessage" rows="3" placeholder="নোটিফিকেশনের বিস্তারিত বার্তা..."></textarea>
-      <input type="text" id="notifStoryTitle" placeholder="অপশনাল: গল্পের নাম (ক্লিক করলে সরাসরি ওই গল্পে যাবে)" />
-      <input type="number" id="notifChapterNumber" placeholder="অপশনাল: পর্ব নম্বর (যেমন: 2)" min="0" />
-      <button class="btn-primary" id="btnSendCustomNotif">নোটিফিকেশন পাঠান</button>
-      <div id="notifList" style="margin-top:12px;"></div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="notifScope">প্রাপক নির্বাচন</label>
+          <select id="notifScope">
+            <option value="ALL_USERS">সব ইউজার (Announcement)</option>
+            <option value="SPECIFIC_USER">নির্দিষ্ট User ID / Writer ID</option>
+          </select>
+        </div>
+        <div class="field" id="notifRecipientField" style="display:none;">
+          <label for="notifRecipientId">Recipient ID</label>
+          <input type="text" id="notifRecipientId" placeholder="যেমন: user_017XXXXXXXX বা writer_017XXXXXXXX" />
+        </div>
+        <div class="field">
+          <label for="notifTitle">নোটিফিকেশনের শিরোনাম</label>
+          <input type="text" id="notifTitle" placeholder="শিরোনাম লিখুন..." />
+        </div>
+        <div class="field">
+          <label for="notifStoryTitle">ডীপ লিংক: গল্পের নাম (ঐচ্ছিক)</label>
+          <input type="text" id="notifStoryTitle" placeholder="ক্লিক করলে সরাসরি এই গল্পে যাবে" />
+        </div>
+        <div class="field">
+          <label for="notifChapterNumber">ডীপ লিংক: পর্ব নম্বর (ঐচ্ছিক)</label>
+          <input type="number" id="notifChapterNumber" min="0" placeholder="যেমন: 1" />
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom: 14px;">
+        <label for="notifMessage">নোটিফিকেশনের বার্তা</label>
+        <textarea id="notifMessage" placeholder="ইউজারদের দেখানোর বার্তা লিখুন..."></textarea>
+      </div>
+
+      <button type="button" class="primary" id="btnSendCustomNotif">নোটিফিকেশন পাঠান</button>
+
+      <div style="margin-top: 16px;">
+        <div class="stat-label" style="margin-bottom: 8px;">সাম্প্রতিক ঘোষণা / নোটিফিকেশন</div>
+        <div id="recentNotifsBox"></div>
+      </div>
     </div>
 
-    <!-- Chapters Moderation -->
     <div class="card">
-      <h2>📚 গল্পের পর্ব (Chapters Moderation)</h2>
-      <div id="chaptersList">Loading...</div>
+      <h2>⚙️ গ্লোবাল অ্যাপ সেটিংস (app_config/global)</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label for="cfgDefaultTheme">ডিফল্ট থিম</label>
+          <select id="cfgDefaultTheme">
+            <option value="LIGHT">LIGHT</option>
+            <option value="READING">READING</option>
+            <option value="DARK">DARK</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cfgDefaultFontSize">ডিফল্ট ফন্ট সাইজ (sp)</label>
+          <input type="number" id="cfgDefaultFontSize" step="0.5" min="12" max="28" value="17" />
+        </div>
+        <div class="field">
+          <label for="cfgExcerptWordLimit">প্রিভিউ শব্দ সীমা</label>
+          <input type="number" id="cfgExcerptWordLimit" min="20" max="300" value="60" />
+        </div>
+        <div class="field">
+          <label for="cfgUnlockReward">প্রতি আনলকে রাইটার রিওয়ার্ড</label>
+          <input type="number" id="cfgUnlockReward" step="0.1" min="0" value="1" />
+        </div>
+        <div class="field">
+          <label for="cfgMinWithdraw">সর্বনিম্ন উইথড্র পরিমাণ</label>
+          <input type="number" id="cfgMinWithdraw" step="1" min="1" value="10" />
+        </div>
+        <div class="field">
+          <label for="cfgCategories">ক্যাটাগরি সমূহ (কমা দিয়ে লিখুন)</label>
+          <input type="text" id="cfgCategories" value="গল্প, রোমান্টিক, রহস্য, ভৌতিক" />
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom: 14px;">
+        <label for="cfgAppNotice">অ্যাপ নোটিশ / ঘোষণা</label>
+        <textarea id="cfgAppNotice" placeholder="অ্যাপে দেখানোর মতো কোনো নোটিশ থাকলে লিখুন..."></textarea>
+      </div>
+
+      <div class="checks-grid">
+        <label class="check-item"><input type="checkbox" id="cfgAllowWriterPublish" checked /> রাইটারদের নতুন পর্ব সাবমিট চালু</label>
+        <label class="check-item"><input type="checkbox" id="cfgRequireRewardAd" checked /> লকড পর্বে Rewarded Ad বাধ্যতামূলক</label>
+        <label class="check-item"><input type="checkbox" id="cfgShowCompletedBadge" checked /> সম্পন্ন গল্পের ব্যাজ দেখান</label>
+        <label class="check-item"><input type="checkbox" id="cfgWithdrawEnabled" checked /> উইথড্র রিকোয়েস্ট চালু</label>
+        <label class="check-item"><input type="checkbox" id="cfgMaintenanceMode" /> মেইনটেন্যান্স মোড</label>
+      </div>
+
+      <button type="button" class="primary" id="btnSaveGlobalConfig">সেটিংস সেভ করুন</button>
     </div>
 
-    <!-- Payout Requests -->
-    <div class="card">
-      <h2>💸 উইথড্র রিকোয়েস্ট (Payout Requests)</h2>
-      <div id="payoutsList">Loading...</div>
+    <div class="card" id="chaptersSection">
+      <h2>📖 গল্পের পর্বসমূহ (PENDING / APPROVED / REJECTED)</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>গল্প ও পর্ব</th>
+              <th>লেখক</th>
+              <th>ক্যাটাগরি ও লক</th>
+              <th>স্ট্যাটাস</th>
+              <th>অ্যাকশন</th>
+            </tr>
+          </thead>
+          <tbody id="chaptersTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="writersSection">
+      <h2>✍️ রাইটার অ্যাকাউন্ট, অ্যাপ্রুভাল ও ব্যালেন্স নিয়ন্ত্রণ</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Writer ID</th>
+              <th>নাম ও নম্বর</th>
+              <th>Writer Approval</th>
+              <th>ব্যালেন্স</th>
+              <th>আনলক ভিউ</th>
+              <th>অ্যাকশন</th>
+            </tr>
+          </thead>
+          <tbody id="writersTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="payoutsSection">
+      <h2>💸 উইথড্র রিকোয়েস্টসমূহ</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>রাইটার</th>
+              <th>পেমেন্ট মাধ্যম ও নম্বর</th>
+              <th>পরিমাণ</th>
+              <th>স্ট্যাটাস</th>
+              <th>অ্যাকশন</th>
+            </tr>
+          </thead>
+          <tbody id="payoutsTableBody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
+
+  <div class="toast" id="adminToast"></div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, addDoc, updateDoc, doc,
-      onSnapshot, increment, query, orderBy
+      getFirestore,
+      collection,
+      doc,
+      getDoc,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      increment
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // আপনার Firebase Config এখানে বসান
     const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT.firebaseapp.com",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_PROJECT.appspot.com",
-      messagingSenderId: "YOUR_SENDER_ID",
-      appId: "YOUR_APP_ID"
+      apiKey: "AIzaSyCQYPWomeaukq2CigqhLCkzAJa0e7v6IFA",
+      authDomain: "kolpo-lipi.firebaseapp.com",
+      projectId: "kolpo-lipi",
+      storageBucket: "kolpo-lipi.firebasestorage.app",
+      messagingSenderId: "969727723551",
+      appId: "1:969727723551:web:234f59488b79617bcaad2a",
+      measurementId: "G-K8PMEMPC2S"
     };
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
-    const statusBadge = document.getElementById("statusBadge");
-    statusBadge.textContent = "Connected";
+    const statusEl = document.getElementById("connectionStatus");
 
-    const scopeEl = document.getElementById("notifTargetScope");
-    const recipientEl = document.getElementById("notifRecipientId");
-    scopeEl.addEventListener("change", () => {
-      recipientEl.style.display = scopeEl.value === "SPECIFIC_USER" ? "block" : "none";
-    });
+    const chaptersMap = new Map();
+    const payoutsMap = new Map();
 
-    async function pushUserNotification({
+    function setStatus(msg, isError = false) {
+      statusEl.textContent = msg;
+      statusEl.classList.toggle("error", isError);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("adminToast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function toUserRecipientId(writerId, phone = "") {
+      if (phone && /^01[3-9][0-9]{8}$/.test(phone.trim())) {
+        return `user_${phone.trim()}`;
+      }
+      const cleanWid = String(writerId || "").trim();
+      if (!cleanWid) return "";
+      if (cleanWid.startsWith("writer_")) {
+        return "user_" + cleanWid.slice("writer_".length);
+      }
+      return cleanWid;
+    }
+
+    async function sendUserNotification({
       recipientId,
       type = "ADMIN_CUSTOM",
       title,
@@ -105,227 +422,474 @@
         recipientId,
         type,
         title,
-        message,
-        storyTitle,
+        message: message || "",
+        storyTitle: storyTitle || "",
         chapterNumber: Number(chapterNumber) || 0,
-        writerId,
+        writerId: writerId || "",
         dedupeKey: dedupeKey || `${recipientId}_${type}_${now}`,
         read: false,
         createdAt: now
       });
     }
 
+    // Top navigation scroll buttons
+    document.querySelectorAll("[data-scroll]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetId = btn.getAttribute("data-scroll");
+        document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth" });
+      });
+    });
+
+    // Custom Notification Form
+    const notifScopeEl = document.getElementById("notifScope");
+    const notifRecipientFieldEl = document.getElementById("notifRecipientField");
+    notifScopeEl.addEventListener("change", () => {
+      notifRecipientFieldEl.style.display = notifScopeEl.value === "SPECIFIC_USER" ? "flex" : "none";
+    });
+
     document.getElementById("btnSendCustomNotif").addEventListener("click", async () => {
-      const scope = scopeEl.value;
-      const specificId = recipientEl.value.trim();
+      const btn = document.getElementById("btnSendCustomNotif");
+      const scope = notifScopeEl.value;
+      const specificId = document.getElementById("notifRecipientId").value.trim();
       const title = document.getElementById("notifTitle").value.trim();
       const message = document.getElementById("notifMessage").value.trim();
       const storyTitle = document.getElementById("notifStoryTitle").value.trim();
       const chapterNumber = parseInt(document.getElementById("notifChapterNumber").value || "0", 10) || 0;
 
       if (!title || !message) {
-        alert("শিরোনাম ও বার্তা লিখুন।");
+        showToast("শিরোনাম ও বার্তা লিখুন");
         return;
       }
 
-      const now = Date.now();
-      if (scope === "ALL_USERS") {
-        await addDoc(collection(db, "app_announcements"), {
-          title,
-          message,
-          active: true,
-          createdAt: now
-        });
-        await pushUserNotification({
-          recipientId: "ALL_USERS",
-          type: "ADMIN_CUSTOM",
-          title: `📢 ${title}`,
-          message,
-          storyTitle,
-          chapterNumber,
-          dedupeKey: `all_${now}`
-        });
-      } else {
-        if (!specificId) {
-          alert("Recipient ID দিন।");
-          return;
+      btn.disabled = true;
+      try {
+        const now = Date.now();
+        if (scope === "ALL_USERS") {
+          await addDoc(collection(db, "app_announcements"), {
+            title,
+            message,
+            storyTitle,
+            chapterNumber,
+            active: true,
+            createdAt: now
+          });
+          await sendUserNotification({
+            recipientId: "ALL_USERS",
+            type: "ADMIN_CUSTOM",
+            title: `📢 ${title}`,
+            message,
+            storyTitle,
+            chapterNumber,
+            dedupeKey: `all_users_${now}`
+          });
+        } else {
+          if (!specificId) {
+            showToast("Recipient ID দিন");
+            btn.disabled = false;
+            return;
+          }
+          const resolvedId = specificId.startsWith("writer_") ? toUserRecipientId(specificId) : specificId;
+          await sendUserNotification({
+            recipientId: resolvedId,
+            type: "ADMIN_CUSTOM",
+            title: `🔔 ${title}`,
+            message,
+            storyTitle,
+            chapterNumber,
+            writerId: specificId.startsWith("writer_") ? specificId : "",
+            dedupeKey: `custom_${resolvedId}_${now}`
+          });
         }
-        await pushUserNotification({
-          recipientId: specificId,
-          type: "ADMIN_CUSTOM",
-          title: `🔔 ${title}`,
-          message,
-          storyTitle,
-          chapterNumber,
-          dedupeKey: `custom_${specificId}_${now}`
-        });
+
+        document.getElementById("notifTitle").value = "";
+        document.getElementById("notifMessage").value = "";
+        document.getElementById("notifStoryTitle").value = "";
+        document.getElementById("notifChapterNumber").value = "";
+        document.getElementById("notifRecipientId").value = "";
+        showToast("নোটিফিকেশন পাঠানো হয়েছে!");
+      } catch (err) {
+        showToast("নোটিফিকেশন পাঠানো যায়নি: " + (err?.message || ""));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    onSnapshot(collection(db, "app_announcements"), (snap) => {
+      const box = document.getElementById("recentNotifsBox");
+      box.innerHTML = "";
+      const items = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .filter((item) => item.active !== false)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+        .slice(0, 5);
+
+      if (!items.length) {
+        box.innerHTML = `<div class="notif-log-item">কোনো সক্রিয় ঘোষণা নেই।</div>`;
+        return;
       }
 
-      document.getElementById("notifTitle").value = "";
-      document.getElementById("notifMessage").value = "";
-      document.getElementById("notifStoryTitle").value = "";
-      document.getElementById("notifChapterNumber").value = "";
-      alert("নোটিফিকেশন পাঠানো হয়েছে!");
-    });
-
-    // Recent announcements list
-    onSnapshot(query(collection(db, "app_announcements"), orderBy("createdAt", "desc")), (snap) => {
-      const box = document.getElementById("notifList");
-      box.innerHTML = "";
-      snap.docs.slice(0, 5).forEach((d) => {
-        const data = d.data();
+      for (const item of items) {
         const div = document.createElement("div");
-        div.className = "item";
-        div.innerHTML = `<strong>${data.title || ""}</strong><div>${data.message || ""}</div><div class="meta">Active: ${data.active !== false}</div>`;
+        div.className = "notif-log-item";
+        div.innerHTML = `<strong>📢 ${item.title || ""}</strong><div>${item.message || ""}</div>`;
         box.appendChild(div);
-      });
+      }
     });
 
-    // Chapters moderation + Writer notification + Bonus
+    async function loadGlobalConfigOnce() {
+      try {
+        const ref = doc(db, "app_config", "global");
+        const snap = await getDoc(ref);
+        setStatus("Firestore সংযুক্ত আছে (kolpo-lipi)", false);
+        if (!snap.exists()) return;
+        const d = snap.data();
+
+        document.getElementById("cfgDefaultTheme").value = d.defaultTheme || "LIGHT";
+        document.getElementById("cfgDefaultFontSize").value = d.defaultFontSize ?? 17;
+        document.getElementById("cfgExcerptWordLimit").value = d.excerptWordLimit ?? 60;
+        document.getElementById("cfgUnlockReward").value = d.unlockRewardAmount ?? 1;
+        document.getElementById("cfgMinWithdraw").value = d.minWithdrawAmount ?? 10;
+        document.getElementById("cfgAppNotice").value = d.appNotice || "";
+        document.getElementById("cfgAllowWriterPublish").checked = d.allowWriterPublish ?? true;
+        document.getElementById("cfgRequireRewardAd").checked = d.requireRewardAdForLocked ?? true;
+        document.getElementById("cfgShowCompletedBadge").checked = d.showCompletedBadge ?? true;
+        document.getElementById("cfgWithdrawEnabled").checked = d.withdrawEnabled ?? true;
+        document.getElementById("cfgMaintenanceMode").checked = d.maintenanceMode ?? false;
+
+        if (Array.isArray(d.categories) && d.categories.length > 0) {
+          document.getElementById("cfgCategories").value = d.categories.join(", ");
+        }
+      } catch (err) {
+        setStatus("Firestore সংযোগ বা Rules এরর: " + (err?.message || err), true);
+      }
+    }
+
+    document.getElementById("btnSaveGlobalConfig").addEventListener("click", async () => {
+      const btn = document.getElementById("btnSaveGlobalConfig");
+      btn.disabled = true;
+      try {
+        const categories = document.getElementById("cfgCategories").value
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        const payload = {
+          defaultTheme: document.getElementById("cfgDefaultTheme").value,
+          defaultFontSize: Number(document.getElementById("cfgDefaultFontSize").value || 17),
+          excerptWordLimit: Number(document.getElementById("cfgExcerptWordLimit").value || 60),
+          unlockRewardAmount: Number(document.getElementById("cfgUnlockReward").value || 1),
+          minWithdrawAmount: Number(document.getElementById("cfgMinWithdraw").value || 10),
+          appNotice: document.getElementById("cfgAppNotice").value.trim(),
+          allowWriterPublish: document.getElementById("cfgAllowWriterPublish").checked,
+          requireRewardAdForLocked: document.getElementById("cfgRequireRewardAd").checked,
+          showCompletedBadge: document.getElementById("cfgShowCompletedBadge").checked,
+          withdrawEnabled: document.getElementById("cfgWithdrawEnabled").checked,
+          maintenanceMode: document.getElementById("cfgMaintenanceMode").checked,
+          categories: categories.length ? categories : ["গল্প", "রোমান্টিক", "রহস্য", "ভৌতিক"],
+          updatedAt: Date.now()
+        };
+
+        await setDoc(doc(db, "app_config", "global"), payload, { merge: true });
+        showToast("গ্লোবাল অ্যাপ সেটিংস সেভ হয়েছে!");
+      } catch (err) {
+        showToast("সেভ করতে সমস্যা হয়েছে: " + (err?.message || ""));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Chapters Table + Event Delegation
+    const chaptersTbody = document.getElementById("chaptersTableBody");
     onSnapshot(collection(db, "chapters"), (snap) => {
-      const box = document.getElementById("chaptersList");
-      box.innerHTML = "";
-      snap.docs.forEach((d) => {
-        const ch = d.data();
+      setStatus("Firestore লাইভ সিঙ্ক চালু আছে (kolpo-lipi)", false);
+      chaptersTbody.innerHTML = "";
+      chaptersMap.clear();
+      let pending = 0;
+
+      const docs = snap.docs
+        .map((d) => {
+          const obj = { id: d.id, ...d.data() };
+          chaptersMap.set(d.id, obj);
+          return obj;
+        })
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      for (const ch of docs) {
         const status = (ch.approvalStatus || "PENDING").toUpperCase();
-        const div = document.createElement("div");
-        div.className = "item";
-        div.innerHTML = `
-          <div><strong>${ch.storyTitle || "গল্প"}</strong> — পর্ব ${ch.chapterNumber || 1} <span class="badge">${status}</span></div>
-          <div class="meta">লেখক: ${ch.writerName || "-"} (${ch.writerId || "-"})</div>
+        if (status === "PENDING") pending++;
+        const badgeClass = status === "APPROVED" ? "b-approved" : status === "REJECTED" ? "b-rejected" : "b-pending";
+        const previewText = String(ch.content || "").slice(0, 180);
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>
+            <strong>${ch.storyTitle || "নামহীন গল্প"}</strong> — পর্ব ${ch.chapterNumber || 1}
+            <div class="preview-box">${previewText}</div>
+          </td>
+          <td>${ch.writerName || "Mahmud"}<br/><small>${ch.writerId || ""}</small></td>
+          <td>
+            ${ch.category || "গল্প"}<br/>
+            <small>${ch.isLocked ? "🔒 Reward Ad Locked" : "🔓 Free"}</small>
+            ${ch.isStoryCompleted ? "<br/><small>✅ সম্পন্ন</small>" : ""}
+          </td>
+          <td><span class="badge ${badgeClass}">${status}</span></td>
+          <td>
+            <div class="row-actions">
+              <button type="button" class="success" data-ch-action="status" data-ch-id="${ch.id}" data-status="APPROVED">Approve</button>
+              <button type="button" class="warning" data-ch-action="status" data-ch-id="${ch.id}" data-status="REJECTED">Reject</button>
+              <button type="button" class="danger" data-ch-action="delete" data-ch-id="${ch.id}">Delete</button>
+            </div>
+          </td>
         `;
+        chaptersTbody.appendChild(tr);
+      }
 
-        const btnApprove = document.createElement("button");
-        btnApprove.className = "btn-success";
-        btnApprove.textContent = "Approve";
-        btnApprove.onclick = async () => {
-          await updateDoc(doc(db, "chapters", d.id), { approvalStatus: "APPROVED" });
-          if (ch.writerId) {
-            const recipient = ch.writerId.startsWith("writer_")
-              ? ch.writerId.replace(/^writer_/, "user_")
-              : ch.writerId;
-            await pushUserNotification({
-              recipientId: recipient,
-              type: "WRITER_MODERATION",
-              title: "✅ আপনার পর্ব অনুমোদিত হয়েছে",
-              message: `"${ch.storyTitle || "গল্প"}" — পর্ব ${ch.chapterNumber || 1} এখন পাঠকদের জন্য প্রকাশিত।`,
-              storyTitle: ch.storyTitle || "",
-              chapterNumber: ch.chapterNumber || 1,
-              writerId: ch.writerId,
-              dedupeKey: `mod_app_${d.id}`
-            });
-          }
-        };
-
-        const btnReject = document.createElement("button");
-        btnReject.className = "btn-danger";
-        btnReject.textContent = "Reject";
-        btnReject.onclick = async () => {
-          await updateDoc(doc(db, "chapters", d.id), { approvalStatus: "REJECTED" });
-          if (ch.writerId) {
-            const recipient = ch.writerId.startsWith("writer_")
-              ? ch.writerId.replace(/^writer_/, "user_")
-              : ch.writerId;
-            await pushUserNotification({
-              recipientId: recipient,
-              type: "WRITER_MODERATION",
-              title: "❌ পর্বটি অনুমোদন পায়নি",
-              message: `"${ch.storyTitle || "গল্প"}" — পর্ব ${ch.chapterNumber || 1} রিজেক্ট করা হয়েছে।`,
-              storyTitle: ch.storyTitle || "",
-              chapterNumber: ch.chapterNumber || 1,
-              writerId: ch.writerId,
-              dedupeKey: `mod_rej_${d.id}`
-            });
-          }
-        };
-
-        const btnBonus = document.createElement("button");
-        btnBonus.className = "btn-warn";
-        btnBonus.textContent = "+10 Bonus";
-        btnBonus.onclick = async () => {
-          if (!ch.writerId) return;
-          await updateDoc(doc(db, "writers", ch.writerId), { balance: increment(10) });
-          const recipient = ch.writerId.startsWith("writer_")
-            ? ch.writerId.replace(/^writer_/, "user_")
-            : ch.writerId;
-          await pushUserNotification({
-            recipientId: recipient,
-            type: "MILESTONE_BONUS",
-            title: "🎁 আপনি ১০ ব্যালেন্স বোনাস পেয়েছেন!",
-            message: `"${ch.storyTitle || "গল্প"}" এর জন্য অ্যাডমিন থেকে ১০ বোনাস যুক্ত করা হয়েছে।`,
-            writerId: ch.writerId,
-            dedupeKey: `bonus_${d.id}_${Date.now()}`
-          });
-        };
-
-        div.appendChild(btnApprove);
-        div.appendChild(btnReject);
-        div.appendChild(btnBonus);
-        box.appendChild(div);
-      });
+      document.getElementById("statTotalChapters").textContent = String(docs.length);
+      document.getElementById("statPendingChapters").textContent = String(pending);
+    }, (err) => {
+      setStatus("Chapters লোড এরর: " + (err?.message || err), true);
     });
 
-    // Payout requests + Writer notification
-    onSnapshot(collection(db, "payout_requests"), (snap) => {
-      const box = document.getElementById("payoutsList");
-      box.innerHTML = "";
-      snap.docs.forEach((d) => {
-        const p = d.data();
-        const status = (p.status || "PENDING").toUpperCase();
-        const div = document.createElement("div");
-        div.className = "item";
-        div.innerHTML = `
-          <div><strong>${p.writerName || "Writer"}</strong> — ${p.amount || 0} (${p.method || ""} ${p.account || ""}) <span class="badge">${status}</span></div>
-          <div class="meta">Writer ID: ${p.writerId || "-"}</div>
-        `;
+    chaptersTbody.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-ch-action]");
+      if (!btn) return;
+      const action = btn.getAttribute("data-ch-action");
+      const chapterId = btn.getAttribute("data-ch-id");
+      if (!chapterId) return;
 
-        const btnPaid = document.createElement("button");
-        btnPaid.className = "btn-success";
-        btnPaid.textContent = "Mark Paid";
-        btnPaid.onclick = async () => {
-          await updateDoc(doc(db, "payout_requests", d.id), { status: "PAID" });
-          if (p.writerId) {
-            const recipient = p.writerId.startsWith("writer_")
-              ? p.writerId.replace(/^writer_/, "user_")
-              : p.writerId;
-            await pushUserNotification({
-              recipientId: recipient,
+      const ch = chaptersMap.get(chapterId) || {};
+      btn.disabled = true;
+      try {
+        if (action === "status") {
+          const nextStatus = btn.getAttribute("data-status");
+          await updateDoc(doc(db, "chapters", chapterId), { approvalStatus: nextStatus });
+
+          const recipientId = toUserRecipientId(ch.writerId);
+          if (recipientId) {
+            const storyTitle = ch.storyTitle || "গল্প";
+            const chapNum = ch.chapterNumber || 1;
+            if (nextStatus === "APPROVED") {
+              await sendUserNotification({
+                recipientId,
+                type: "WRITER_MODERATION",
+                title: "✅ আপনার পর্ব অনুমোদিত হয়েছে",
+                message: `"${storyTitle}" — পর্ব ${chapNum} এখন পাঠকদের জন্য প্রকাশিত।`,
+                storyTitle,
+                chapterNumber: chapNum,
+                writerId: ch.writerId || "",
+                dedupeKey: `mod_app_${chapterId}`
+              });
+            } else if (nextStatus === "REJECTED") {
+              await sendUserNotification({
+                recipientId,
+                type: "WRITER_MODERATION",
+                title: "❌ পর্বটি অনুমোদন পায়নি",
+                message: `"${storyTitle}" — পর্ব ${chapNum} রিজেক্ট করা হয়েছে।`,
+                storyTitle,
+                chapterNumber: chapNum,
+                writerId: ch.writerId || "",
+                dedupeKey: `mod_rej_${chapterId}`
+              });
+            }
+          }
+          showToast(`পর্বের স্ট্যাটাস ${nextStatus} করা হয়েছে`);
+        } else if (action === "delete") {
+          await deleteDoc(doc(db, "chapters", chapterId));
+          showToast("পর্বটি ডিলিট করা হয়েছে");
+        }
+      } catch (err) {
+        showToast("অ্যাকশন সম্পন্ন হয়নি: " + (err?.message || ""));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Writers Table + Event Delegation
+    const writersTbody = document.getElementById("writersTableBody");
+    onSnapshot(collection(db, "writers"), (snap) => {
+      writersTbody.innerHTML = "";
+      document.getElementById("statTotalWriters").textContent = String(snap.size);
+
+      snap.forEach((docSnap) => {
+        const w = docSnap.data();
+        const wid = docSnap.id;
+        const phone = w.phone || wid.replace("writer_", "");
+        const approval = (w.approvalStatus || "PENDING").toUpperCase();
+        const bal = Number(w.balance || 0);
+        const views = Number(w.totalUnlockedViews || 0);
+        const badgeClass = approval === "APPROVED" ? "b-approved" : approval === "REJECTED" ? "b-rejected" : "b-pending";
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${wid}</td>
+          <td><strong>${w.writerName || "Mahmud"}</strong><br/><small>${phone}</small></td>
+          <td><span class="badge ${badgeClass}">${approval}</span></td>
+          <td><strong>${bal.toFixed(2)}</strong></td>
+          <td>${views}</td>
+          <td>
+            <div class="row-actions">
+              <button type="button" class="success" data-w-action="approval" data-wid="${wid}" data-phone="${phone}" data-status="APPROVED">Approve Writer</button>
+              <button type="button" class="warning" data-w-action="approval" data-wid="${wid}" data-phone="${phone}" data-status="PENDING">Keep Reader (Pending)</button>
+              <button type="button" class="success" data-w-action="balance" data-wid="${wid}" data-phone="${phone}" data-delta="10">+10</button>
+              <button type="button" class="warning" data-w-action="balance" data-wid="${wid}" data-phone="${phone}" data-delta="-10">-10</button>
+            </div>
+          </td>
+        `;
+        writersTbody.appendChild(tr);
+      });
+    }, (err) => {
+      setStatus("Writers লোড এরর: " + (err?.message || err), true);
+    });
+
+    writersTbody.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-w-action]");
+      if (!btn) return;
+      const action = btn.getAttribute("data-w-action");
+      const wid = btn.getAttribute("data-wid");
+      if (!wid) return;
+
+      const phone = btn.getAttribute("data-phone") || "";
+      const recipientId = toUserRecipientId(wid, phone);
+
+      btn.disabled = true;
+      try {
+        if (action === "approval") {
+          const nextStatus = btn.getAttribute("data-status");
+          const nextRole = nextStatus === "APPROVED" ? "WRITER" : "READER";
+          await setDoc(doc(db, "writers", wid), { approvalStatus: nextStatus, role: nextRole }, { merge: true });
+          if (recipientId) {
+            await setDoc(doc(db, "users", recipientId), {
+              writerApprovalStatus: nextStatus,
+              role: nextRole,
+              writerId: wid
+            }, { merge: true });
+          }
+          if (nextStatus === "APPROVED" && recipientId) {
+            await sendUserNotification({
+              recipientId,
+              type: "WRITER_MODERATION",
+              title: "🎉 আপনি লেখক হিসেবে অনুমোদিত হয়েছেন!",
+              message: "এখন আপনি নতুন গল্প ও পর্ব লিখে প্রকাশ করতে পারবেন।",
+              writerId: wid,
+              dedupeKey: `writer_approved_${wid}`
+            });
+          }
+          showToast(`Writer স্ট্যাটাস ${nextStatus} (${nextRole}) করা হয়েছে`);
+        } else if (action === "balance") {
+          const delta = Number(btn.getAttribute("data-delta") || 0);
+          await setDoc(doc(db, "writers", wid), { balance: increment(delta) }, { merge: true });
+          if (delta > 0 && recipientId) {
+            await sendUserNotification({
+              recipientId,
+              type: "MILESTONE_BONUS",
+              title: `🎁 আপনি +${delta} ব্যালেন্স বোনাস পেয়েছেন!`,
+              message: `অ্যাডমিন প্যানেল থেকে আপনার অ্যাকাউন্টে ${delta} ব্যালেন্স যুক্ত করা হয়েছে।`,
+              writerId: wid,
+              dedupeKey: `writer_bonus_${wid}_${Date.now()}`
+            });
+          }
+          showToast(`ব্যালেন্স ${delta > 0 ? "+" : ""}${delta} আপডেট হয়েছে`);
+        }
+      } catch (err) {
+        showToast("Writer আপডেট হয়নি: " + (err?.message || ""));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Payouts Table + Event Delegation
+    const payoutsTbody = document.getElementById("payoutsTableBody");
+    onSnapshot(collection(db, "payout_requests"), (snap) => {
+      payoutsTbody.innerHTML = "";
+      payoutsMap.clear();
+      let pendingCount = 0;
+
+      const docs = snap.docs
+        .map((d) => {
+          const obj = { id: d.id, ...d.data() };
+          payoutsMap.set(d.id, obj);
+          return obj;
+        })
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      for (const p of docs) {
+        const status = (p.status || "PENDING").toUpperCase();
+        if (status === "PENDING") pendingCount++;
+        const badgeClass = status === "PAID" || status === "APPROVED" ? "b-paid" : status === "REJECTED" ? "b-rejected" : "b-pending";
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${p.writerName || "Mahmud"}</strong><br/><small>${p.writerId || ""}</small></td>
+          <td>${p.method || "-"}<br/><small>${p.account || "-"}</small></td>
+          <td><strong>${Number(p.amount || 0).toFixed(2)}</strong></td>
+          <td><span class="badge ${badgeClass}">${status}</span></td>
+          <td>
+            <div class="row-actions">
+              <button type="button" class="success" data-p-action="paid" data-pid="${p.id}">Mark Paid</button>
+              <button type="button" class="danger" data-p-action="reject" data-pid="${p.id}" data-wid="${p.writerId || ""}" data-amount="${Number(p.amount || 0)}">Reject & Refund</button>
+            </div>
+          </td>
+        `;
+        payoutsTbody.appendChild(tr);
+      }
+
+      document.getElementById("statPendingPayouts").textContent = String(pendingCount);
+    }, (err) => {
+      setStatus("Payouts লোড এরর: " + (err?.message || err), true);
+    });
+
+    payoutsTbody.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-p-action]");
+      if (!btn) return;
+      const action = btn.getAttribute("data-p-action");
+      const pid = btn.getAttribute("data-pid");
+      if (!pid) return;
+
+      const p = payoutsMap.get(pid) || {};
+      btn.disabled = true;
+      try {
+        if (action === "paid") {
+          await updateDoc(doc(db, "payout_requests", pid), { status: "PAID" });
+          const recipientId = toUserRecipientId(p.writerId);
+          if (recipientId) {
+            await sendUserNotification({
+              recipientId,
               type: "PAYOUT_UPDATE",
               title: "💸 উইথড্র পেমেন্ট সম্পন্ন হয়েছে",
-              message: `আপনার ${p.amount || 0} টাকার উইথড্র রিকোয়েস্ট (${p.method || ""} - ${p.account || ""}) PAID হয়েছে।`,
-              writerId: p.writerId,
-              dedupeKey: `payout_paid_${d.id}`
+              message: `আপনার ${Number(p.amount || 0).toFixed(2)} টাকার উইথড্র (${p.method || ""} - ${p.account || ""}) PAID হয়েছে।`,
+              writerId: p.writerId || "",
+              dedupeKey: `payout_paid_${pid}`
             });
           }
-        };
-
-        const btnReject = document.createElement("button");
-        btnReject.className = "btn-danger";
-        btnReject.textContent = "Reject & Refund";
-        btnReject.onclick = async () => {
-          await updateDoc(doc(db, "payout_requests", d.id), { status: "REJECTED" });
-          const amt = Number(p.amount) || 0;
-          if (p.writerId && amt > 0) {
-            await updateDoc(doc(db, "writers", p.writerId), { balance: increment(amt) });
-            const recipient = p.writerId.startsWith("writer_")
-              ? p.writerId.replace(/^writer_/, "user_")
-              : p.writerId;
-            await pushUserNotification({
-              recipientId: recipient,
+          showToast("উইথড্র স্ট্যাটাস PAID হয়েছে");
+        } else if (action === "reject") {
+          const wid = btn.getAttribute("data-wid") || p.writerId || "";
+          const amount = Number(btn.getAttribute("data-amount") || p.amount || 0);
+          await updateDoc(doc(db, "payout_requests", pid), { status: "REJECTED" });
+          if (wid && amount > 0) {
+            await setDoc(doc(db, "writers", wid), { balance: increment(amount) }, { merge: true });
+          }
+          const recipientId = toUserRecipientId(wid);
+          if (recipientId) {
+            await sendUserNotification({
+              recipientId,
               type: "PAYOUT_UPDATE",
               title: "⚠️ উইথড্র বাতিল ও ব্যালেন্স ফেরত",
-              message: `আপনার ${amt} টাকার উইথড্র রিকোয়েস্ট রিজেক্ট হয়েছে এবং ব্যালেন্স ফেরত দেওয়া হয়েছে।`,
-              writerId: p.writerId,
-              dedupeKey: `payout_rej_${d.id}`
+              message: `আপনার ${amount.toFixed(2)} টাকার উইথড্র রিকোয়েস্ট রিজেক্ট হয়েছে এবং ব্যালেন্স ফেরত দেওয়া হয়েছে।`,
+              writerId: wid,
+              dedupeKey: `payout_rej_${pid}`
             });
           }
-        };
-
-        div.appendChild(btnPaid);
-        div.appendChild(btnReject);
-        box.appendChild(div);
-      });
+          showToast("উইথড্র রিজেক্ট ও ব্যালেন্স রিফান্ড করা হয়েছে");
+        }
+      } catch (err) {
+        showToast("Payout আপডেট হয়নি: " + (err?.message || ""));
+      } finally {
+        btn.disabled = false;
+      }
     });
+
+    loadGlobalConfigOnce();
   </script>
 </body>
 </html>
