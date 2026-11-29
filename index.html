@@ -37,7 +37,7 @@
     }
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 14px;
       margin-bottom: 18px;
     }
@@ -56,7 +56,15 @@
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
       margin-bottom: 18px;
     }
-    .card h2 { font-size: 18px; margin-bottom: 14px; color: #050505; }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .section-header h2 { font-size: 18px; color: #050505; margin: 0; }
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -123,8 +131,9 @@
       font-weight: 700;
     }
     .b-pending { background: #fef3c7; color: #92400e; }
-    .b-approved, .b-paid { background: #dcfce7; color: #166534; }
-    .b-rejected { background: #fee2e2; color: #991b1b; }
+    .b-approved, .b-paid, .b-active { background: #dcfce7; color: #166534; }
+    .b-rejected, .b-suspended { background: #fee2e2; color: #991b1b; }
+    .b-featured { background: #dbeafe; color: #1d4ed8; }
     .row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
     .preview-box {
       max-width: 520px;
@@ -163,12 +172,16 @@
     <div class="topbar">
       <div>
         <h1>📚 Kolpo Lipi — Admin Panel</h1>
-        <p>গল্পের পর্ব অনুমোদন, রাইটার অ্যাপ্রুভাল, উইথড্র ও অ্যাপ সেটিংস নিয়ন্ত্রণ</p>
+        <p>গল্পের পর্ব অনুমোদন, রাইটার অ্যাপ্রুভাল, উইথড্র, ফিচার্ড গল্প, রিপোর্ট ও ঘোষণা নিয়ন্ত্রণ</p>
       </div>
       <div class="row-actions">
+        <button type="button" class="secondary" data-scroll="configSection">গ্লোবাল সেটিংস</button>
         <button type="button" class="secondary" data-scroll="chaptersSection">গল্পের পর্ব</button>
-        <button type="button" class="secondary" data-scroll="writersSection">রাইটার ও অ্যাপ্রুভাল</button>
+        <button type="button" class="secondary" data-scroll="featuredSection">ফিচার্ড গল্প</button>
+        <button type="button" class="secondary" data-scroll="writersSection">রাইটার ও ইউজার</button>
         <button type="button" class="secondary" data-scroll="payoutsSection">উইথড্র রিকোয়েস্ট</button>
+        <button type="button" class="secondary" data-scroll="reportsSection">রিপোর্টসমূহ</button>
+        <button type="button" class="secondary" data-scroll="announcementsSection">ঘোষণা ব্যানার</button>
       </div>
     </div>
 
@@ -191,10 +204,26 @@
         <div class="stat-label">Pending উইথড্র</div>
         <div class="stat-value" id="statPendingPayouts">0</div>
       </div>
+      <div class="stat-card">
+        <div class="stat-label">ফিচার্ড গল্প</div>
+        <div class="stat-value" id="statFeaturedStories">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Open রিপোর্ট</div>
+        <div class="stat-value" id="statOpenReports">0</div>
+      </div>
     </div>
 
-    <div class="card">
-      <h2>⚙️ গ্লোবাল অ্যাপ সেটিংস (app_config/global)</h2>
+    <!-- ১. গ্লোবাল অ্যাপ সেটিংস -->
+    <div class="card" id="configSection">
+      <div class="section-header">
+        <h2>⚙️ গ্লোবাল অ্যাপ সেটিংস (app_config/global)</h2>
+        <div class="row-actions">
+          <button type="button" class="secondary" id="btnReloadGlobalConfig">রিলোড সেটিংস</button>
+          <button type="button" class="primary" id="btnSaveGlobalConfig">সেটিংস সেভ করুন</button>
+        </div>
+      </div>
+
       <div class="form-grid">
         <div class="field">
           <label for="cfgDefaultTheme">ডিফল্ট থিম</label>
@@ -239,11 +268,19 @@
         <label class="check-item"><input type="checkbox" id="cfgMaintenanceMode" /> মেইনটেন্যান্স মোড</label>
       </div>
 
-      <button type="button" class="primary" id="btnSaveGlobalConfig">সেটিংস সেভ করুন</button>
+      <button type="button" class="primary" id="btnSaveGlobalConfigBottom">সেটিংস সংরক্ষণ</button>
     </div>
 
+    <!-- ২. গল্পের পর্বসমূহ -->
     <div class="card" id="chaptersSection">
-      <h2>📖 গল্পের পর্বসমূহ (PENDING / APPROVED / REJECTED)</h2>
+      <div class="section-header">
+        <h2>📖 গল্পের পর্বসমূহ (PENDING / APPROVED / REJECTED)</h2>
+        <div class="row-actions">
+          <button type="button" class="secondary" data-filter-chapter="ALL">সব পর্ব</button>
+          <button type="button" class="warning" data-filter-chapter="PENDING">শুধু Pending</button>
+          <button type="button" class="success" data-filter-chapter="APPROVED">শুধু Approved</button>
+        </div>
+      </div>
       <div style="overflow-x:auto;">
         <table>
           <thead>
@@ -260,15 +297,67 @@
       </div>
     </div>
 
+    <!-- নতুন ফিচার ১: ফিচার্ড ও ট্রেন্ডিং গল্প নিয়ন্ত্রণ -->
+    <div class="card" id="featuredSection">
+      <div class="section-header">
+        <h2>🌟 ফিচার্ড ও ট্রেন্ডিং গল্প নিয়ন্ত্রণ (featured_stories)</h2>
+        <div class="row-actions">
+          <button type="button" class="primary" id="btnAddFeaturedStory">গল্প যুক্ত করুন</button>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="featStoryTitle">গল্পের নাম</label>
+          <input type="text" id="featStoryTitle" placeholder="যেমন: রাতের রহস্য" />
+        </div>
+        <div class="field">
+          <label for="featStoryBadge">ব্যাজ ধরন</label>
+          <select id="featStoryBadge">
+            <option value="FEATURED">FEATURED</option>
+            <option value="TRENDING">TRENDING</option>
+            <option value="RECOMMENDED">RECOMMENDED</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="featStoryNote">অ্যাডমিন নোট (ঐচ্ছিক)</label>
+          <input type="text" id="featStoryNote" placeholder="হোম স্ক্রিনে দেখানোর সংক্ষিপ্ত নোট" />
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>গল্পের নাম</th>
+              <th>ব্যাজ</th>
+              <th>নোট</th>
+              <th>অ্যাকশন</th>
+            </tr>
+          </thead>
+          <tbody id="featuredTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ৩. রাইটার ও ইউজার ম্যানেজমেন্ট (নতুন ফিচার: সাসপেন্ড / অ্যাক্টিভ) -->
     <div class="card" id="writersSection">
-      <h2>✍️ রাইটার অ্যাকাউন্ট, অ্যাপ্রুভাল ও ব্যালেন্স নিয়ন্ত্রণ</h2>
+      <div class="section-header">
+        <h2>✍️ রাইটার ও ইউজার অ্যাকাউন্ট নিয়ন্ত্রণ</h2>
+        <div class="row-actions">
+          <button type="button" class="secondary" data-filter-writer="ALL">সব রাইটার</button>
+          <button type="button" class="success" data-filter-writer="APPROVED">Approved রাইটার</button>
+          <button type="button" class="warning" data-filter-writer="PENDING">Pending রাইটার</button>
+        </div>
+      </div>
       <div style="overflow-x:auto;">
         <table>
           <thead>
             <tr>
               <th>Writer ID</th>
               <th>নাম ও নম্বর</th>
-              <th>Writer Approval</th>
+              <th>Approval</th>
+              <th>অ্যাকাউন্ট অবস্থা</th>
               <th>ব্যালেন্স</th>
               <th>আনলক ভিউ</th>
               <th>অ্যাকশন</th>
@@ -279,8 +368,16 @@
       </div>
     </div>
 
+    <!-- ৪. উইথড্র রিকোয়েস্টসমূহ -->
     <div class="card" id="payoutsSection">
-      <h2>💸 উইথড্র রিকোয়েস্টসমূহ</h2>
+      <div class="section-header">
+        <h2>💸 উইথড্র রিকোয়েস্টসমূহ</h2>
+        <div class="row-actions">
+          <button type="button" class="secondary" data-filter-payout="ALL">সব রিকোয়েস্ট</button>
+          <button type="button" class="warning" data-filter-payout="PENDING">Pending উইথড্র</button>
+          <button type="button" class="success" data-filter-payout="PAID">Paid উইথড্র</button>
+        </div>
+      </div>
       <div style="overflow-x:auto;">
         <table>
           <thead>
@@ -296,6 +393,76 @@
         </table>
       </div>
     </div>
+
+    <!-- নতুন ফিচার ২: রিপোর্ট ম্যানেজমেন্ট -->
+    <div class="card" id="reportsSection">
+      <div class="section-header">
+        <h2>🚩 গল্প ও পর্বের রিপোর্ট ম্যানেজমেন্ট (story_reports)</h2>
+        <div class="row-actions">
+          <button type="button" class="secondary" data-filter-report="ALL">সব রিপোর্ট</button>
+          <button type="button" class="warning" data-filter-report="OPEN">Open রিপোর্ট</button>
+          <button type="button" class="success" data-filter-report="RESOLVED">Resolved রিপোর্ট</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>গল্প / পর্ব</th>
+              <th>কারণ ও বিবরণ</th>
+              <th>রিপোর্টার</th>
+              <th>স্ট্যাটাস</th>
+              <th>অ্যাকশন</th>
+            </tr>
+          </thead>
+          <tbody id="reportsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- নতুন ফিচার ৩: ইন-অ্যাপ ঘোষণা ব্যানার -->
+    <div class="card" id="announcementsSection">
+      <div class="section-header">
+        <h2>📢 ইন-অ্যাপ ঘোষণা ব্যানার (app_announcements)</h2>
+        <div class="row-actions">
+          <button type="button" class="primary" id="btnPublishAnnouncement">ঘোষণা প্রকাশ করুন</button>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="annTitle">ঘোষণার শিরোনাম</label>
+          <input type="text" id="annTitle" placeholder="যেমন: নতুন লেখা প্রতিযোগিতা শুরু!" />
+        </div>
+        <div class="field">
+          <label for="annTarget">টার্গেট অডিয়েন্স</label>
+          <select id="annTarget">
+            <option value="ALL">সবাই (পাঠক ও লেখক)</option>
+            <option value="READERS">শুধু পাঠক</option>
+            <option value="WRITERS">শুধু লেখক</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom: 14px;">
+        <label for="annMessage">ঘোষণার বার্তা</label>
+        <textarea id="annMessage" placeholder="অ্যাপের ব্যানারে দেখানোর মেসেজ লিখুন..."></textarea>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>শিরোনাম ও বার্তা</th>
+              <th>টার্গেট</th>
+              <th>অবস্থা</th>
+              <th>অ্যাকশন</th>
+            </tr>
+          </thead>
+          <tbody id="announcementsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
   </div>
 
   <div class="toast" id="adminToast"></div>
@@ -308,6 +475,7 @@
       doc,
       getDoc,
       setDoc,
+      addDoc,
       updateDoc,
       deleteDoc,
       onSnapshot,
@@ -328,6 +496,16 @@
     const db = getFirestore(app);
     const statusEl = document.getElementById("connectionStatus");
 
+    let chapterFilter = "ALL";
+    let writerFilter = "ALL";
+    let payoutFilter = "ALL";
+    let reportFilter = "ALL";
+
+    let latestChapters = [];
+    let latestWriters = [];
+    let latestPayouts = [];
+    let latestReports = [];
+
     function setStatus(msg, isError = false) {
       statusEl.textContent = msg;
       statusEl.classList.toggle("error", isError);
@@ -340,7 +518,6 @@
       setTimeout(() => el.classList.remove("show"), 2600);
     }
 
-    // Top navigation scroll buttons
     document.querySelectorAll("[data-scroll]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const targetId = btn.getAttribute("data-scroll");
@@ -348,6 +525,7 @@
       });
     });
 
+    // Global Config
     async function loadGlobalConfigOnce() {
       try {
         const ref = doc(db, "app_config", "global");
@@ -376,9 +554,13 @@
       }
     }
 
-    document.getElementById("btnSaveGlobalConfig").addEventListener("click", async () => {
-      const btn = document.getElementById("btnSaveGlobalConfig");
-      btn.disabled = true;
+    async function saveGlobalConfig() {
+      const btns = [
+        document.getElementById("btnSaveGlobalConfig"),
+        document.getElementById("btnSaveGlobalConfigBottom")
+      ].filter(Boolean);
+
+      btns.forEach((b) => (b.disabled = true));
       try {
         const categories = document.getElementById("cfgCategories").value
           .split(",")
@@ -406,24 +588,34 @@
       } catch (err) {
         showToast("সেভ করতে সমস্যা হয়েছে: " + (err?.message || ""));
       } finally {
-        btn.disabled = false;
+        btns.forEach((b) => (b.disabled = false));
       }
+    }
+
+    document.getElementById("btnSaveGlobalConfig").addEventListener("click", saveGlobalConfig);
+    document.getElementById("btnSaveGlobalConfigBottom").addEventListener("click", saveGlobalConfig);
+    document.getElementById("btnReloadGlobalConfig").addEventListener("click", async () => {
+      await loadGlobalConfigOnce();
+      showToast("সেটিংস রিলোড হয়েছে");
     });
 
-    // Chapters Table + Event Delegation
+    // Chapters Table + Filter + Actions
     const chaptersTbody = document.getElementById("chaptersTableBody");
-    onSnapshot(collection(db, "chapters"), (snap) => {
-      setStatus("Firestore লাইভ সিঙ্ক চালু আছে (kolpo-lipi)", false);
+
+    function renderChaptersTable() {
       chaptersTbody.innerHTML = "";
       let pending = 0;
+      for (const ch of latestChapters) {
+        if ((ch.approvalStatus || "PENDING").toUpperCase() === "PENDING") pending++;
+      }
 
-      const docs = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const filtered = latestChapters.filter((ch) => {
+        const st = (ch.approvalStatus || "PENDING").toUpperCase();
+        return chapterFilter === "ALL" || st === chapterFilter;
+      });
 
-      for (const ch of docs) {
+      for (const ch of filtered) {
         const status = (ch.approvalStatus || "PENDING").toUpperCase();
-        if (status === "PENDING") pending++;
         const badgeClass = status === "APPROVED" ? "b-approved" : status === "REJECTED" ? "b-rejected" : "b-pending";
         const previewText = String(ch.content || "").slice(0, 180);
 
@@ -444,6 +636,7 @@
             <div class="row-actions">
               <button type="button" class="success" data-ch-action="status" data-ch-id="${ch.id}" data-status="APPROVED">Approve</button>
               <button type="button" class="warning" data-ch-action="status" data-ch-id="${ch.id}" data-status="REJECTED">Reject</button>
+              <button type="button" class="primary" data-ch-action="feature" data-ch-title="${ch.storyTitle || "নামহীন গল্প"}">Feature</button>
               <button type="button" class="danger" data-ch-action="delete" data-ch-id="${ch.id}">Delete</button>
             </div>
           </td>
@@ -451,8 +644,23 @@
         chaptersTbody.appendChild(tr);
       }
 
-      document.getElementById("statTotalChapters").textContent = String(docs.length);
+      document.getElementById("statTotalChapters").textContent = String(latestChapters.length);
       document.getElementById("statPendingChapters").textContent = String(pending);
+    }
+
+    document.querySelectorAll("[data-filter-chapter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        chapterFilter = btn.getAttribute("data-filter-chapter") || "ALL";
+        renderChaptersTable();
+      });
+    });
+
+    onSnapshot(collection(db, "chapters"), (snap) => {
+      setStatus("Firestore লাইভ সিঙ্ক চালু আছে (kolpo-lipi)", false);
+      latestChapters = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      renderChaptersTable();
     }, (err) => {
       setStatus("Chapters লোড এরর: " + (err?.message || err), true);
     });
@@ -462,15 +670,26 @@
       if (!btn) return;
       const action = btn.getAttribute("data-ch-action");
       const chapterId = btn.getAttribute("data-ch-id");
-      if (!chapterId) return;
 
       btn.disabled = true;
       try {
-        if (action === "status") {
+        if (action === "status" && chapterId) {
           const nextStatus = btn.getAttribute("data-status");
           await updateDoc(doc(db, "chapters", chapterId), { approvalStatus: nextStatus });
           showToast(`পর্বের স্ট্যাটাস ${nextStatus} করা হয়েছে`);
-        } else if (action === "delete") {
+        } else if (action === "feature") {
+          const title = (btn.getAttribute("data-ch-title") || "").trim();
+          if (title) {
+            const docId = encodeURIComponent(title.toLowerCase());
+            await setDoc(doc(db, "featured_stories", docId), {
+              storyTitle: title,
+              badge: "FEATURED",
+              note: "অ্যাডমিন প্যানেল থেকে ফিচার্ড করা হয়েছে",
+              updatedAt: Date.now()
+            }, { merge: true });
+            showToast(`"${title}" ফিচার্ড গল্পে যুক্ত হয়েছে`);
+          }
+        } else if (action === "delete" && chapterId) {
           await deleteDoc(doc(db, "chapters", chapterId));
           showToast("পর্বটি ডিলিট করা হয়েছে");
         }
@@ -481,39 +700,129 @@
       }
     });
 
-    // Writers Table + Event Delegation
-    const writersTbody = document.getElementById("writersTableBody");
-    onSnapshot(collection(db, "writers"), (snap) => {
-      writersTbody.innerHTML = "";
-      document.getElementById("statTotalWriters").textContent = String(snap.size);
+    // Feature 1: Featured Stories
+    const featuredTbody = document.getElementById("featuredTableBody");
+    document.getElementById("btnAddFeaturedStory").addEventListener("click", async () => {
+      const btn = document.getElementById("btnAddFeaturedStory");
+      const title = document.getElementById("featStoryTitle").value.trim();
+      const badge = document.getElementById("featStoryBadge").value;
+      const note = document.getElementById("featStoryNote").value.trim();
+
+      if (!title) {
+        showToast("গল্পের নাম লিখুন");
+        return;
+      }
+
+      btn.disabled = true;
+      try {
+        const docId = encodeURIComponent(title.toLowerCase());
+        await setDoc(doc(db, "featured_stories", docId), {
+          storyTitle: title,
+          badge,
+          note,
+          updatedAt: Date.now()
+        }, { merge: true });
+        document.getElementById("featStoryTitle").value = "";
+        document.getElementById("featStoryNote").value = "";
+        showToast("ফিচার্ড গল্প আপডেট হয়েছে");
+      } catch (err) {
+        showToast("যুক্ত করা যায়নি: " + (err?.message || ""));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    onSnapshot(collection(db, "featured_stories"), (snap) => {
+      featuredTbody.innerHTML = "";
+      document.getElementById("statFeaturedStories").textContent = String(snap.size);
 
       snap.forEach((docSnap) => {
-        const w = docSnap.data();
-        const wid = docSnap.id;
+        const f = docSnap.data();
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${f.storyTitle || ""}</strong></td>
+          <td><span class="badge b-featured">${f.badge || "FEATURED"}</span></td>
+          <td>${f.note || "-"}</td>
+          <td>
+            <div class="row-actions">
+              <button type="button" class="danger" data-feat-remove="${docSnap.id}">সরান</button>
+            </div>
+          </td>
+        `;
+        featuredTbody.appendChild(tr);
+      });
+    });
+
+    featuredTbody.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-feat-remove]");
+      if (!btn) return;
+      const id = btn.getAttribute("data-feat-remove");
+      if (!id) return;
+      btn.disabled = true;
+      try {
+        await deleteDoc(doc(db, "featured_stories", id));
+        showToast("ফিচার্ড তালিকা থেকে সরানো হয়েছে");
+      } catch (err) {
+        showToast("সরাতে সমস্যা হয়েছে: " + (err?.message || ""));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Writers Table + Suspend/Active Feature
+    const writersTbody = document.getElementById("writersTableBody");
+
+    function renderWritersTable() {
+      writersTbody.innerHTML = "";
+      document.getElementById("statTotalWriters").textContent = String(latestWriters.length);
+
+      const filtered = latestWriters.filter((w) => {
+        const st = (w.approvalStatus || "PENDING").toUpperCase();
+        return writerFilter === "ALL" || st === writerFilter;
+      });
+
+      for (const w of filtered) {
+        const wid = w.id;
         const phone = w.phone || wid.replace("writer_", "");
         const approval = (w.approvalStatus || "PENDING").toUpperCase();
+        const accountState = (w.accountStatus || "ACTIVE").toUpperCase();
         const bal = Number(w.balance || 0);
         const views = Number(w.totalUnlockedViews || 0);
         const badgeClass = approval === "APPROVED" ? "b-approved" : approval === "REJECTED" ? "b-rejected" : "b-pending";
+        const stateClass = accountState === "SUSPENDED" ? "b-suspended" : "b-active";
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td>${wid}</td>
           <td><strong>${w.writerName || "Mahmud"}</strong><br/><small>${phone}</small></td>
           <td><span class="badge ${badgeClass}">${approval}</span></td>
+          <td><span class="badge ${stateClass}">${accountState}</span></td>
           <td><strong>${bal.toFixed(2)}</strong></td>
           <td>${views}</td>
           <td>
             <div class="row-actions">
               <button type="button" class="success" data-w-action="approval" data-wid="${wid}" data-phone="${phone}" data-status="APPROVED">Approve Writer</button>
-              <button type="button" class="warning" data-w-action="approval" data-wid="${wid}" data-phone="${phone}" data-status="PENDING">Keep Reader (Pending)</button>
+              <button type="button" class="warning" data-w-action="approval" data-wid="${wid}" data-phone="${phone}" data-status="PENDING">Keep Reader</button>
               <button type="button" class="success" data-w-action="balance" data-wid="${wid}" data-delta="10">+10</button>
               <button type="button" class="warning" data-w-action="balance" data-wid="${wid}" data-delta="-10">-10</button>
+              <button type="button" class="danger" data-w-action="suspend" data-wid="${wid}" data-phone="${phone}" data-next-state="${accountState === "SUSPENDED" ? "ACTIVE" : "SUSPENDED"}">${accountState === "SUSPENDED" ? "Unsuspend" : "Suspend"}</button>
             </div>
           </td>
         `;
         writersTbody.appendChild(tr);
+      }
+    }
+
+    document.querySelectorAll("[data-filter-writer]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        writerFilter = btn.getAttribute("data-filter-writer") || "ALL";
+        renderWritersTable();
       });
+    });
+
+    onSnapshot(collection(db, "writers"), (snap) => {
+      latestWriters = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderWritersTable();
     }, (err) => {
       setStatus("Writers লোড এরর: " + (err?.message || err), true);
     });
@@ -543,6 +852,14 @@
           const delta = Number(btn.getAttribute("data-delta") || 0);
           await setDoc(doc(db, "writers", wid), { balance: increment(delta) }, { merge: true });
           showToast(`ব্যালেন্স ${delta > 0 ? "+" : ""}${delta} আপডেট হয়েছে`);
+        } else if (action === "suspend") {
+          const nextState = btn.getAttribute("data-next-state") || "SUSPENDED";
+          const phone = btn.getAttribute("data-phone") || "";
+          await setDoc(doc(db, "writers", wid), { accountStatus: nextState }, { merge: true });
+          if (phone) {
+            await setDoc(doc(db, "users", "user_" + phone), { accountStatus: nextState }, { merge: true });
+          }
+          showToast(`অ্যাকাউন্ট ${nextState} করা হয়েছে`);
         }
       } catch (err) {
         showToast("Writer আপডেট হয়নি: " + (err?.message || ""));
@@ -551,19 +868,23 @@
       }
     });
 
-    // Payouts Table + Event Delegation
+    // Payouts Table + Filter
     const payoutsTbody = document.getElementById("payoutsTableBody");
-    onSnapshot(collection(db, "payout_requests"), (snap) => {
+
+    function renderPayoutsTable() {
       payoutsTbody.innerHTML = "";
       let pendingCount = 0;
+      for (const p of latestPayouts) {
+        if ((p.status || "PENDING").toUpperCase() === "PENDING") pendingCount++;
+      }
 
-      const docs = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const filtered = latestPayouts.filter((p) => {
+        const st = (p.status || "PENDING").toUpperCase();
+        return payoutFilter === "ALL" || st === payoutFilter;
+      });
 
-      for (const p of docs) {
+      for (const p of filtered) {
         const status = (p.status || "PENDING").toUpperCase();
-        if (status === "PENDING") pendingCount++;
         const badgeClass = status === "PAID" || status === "APPROVED" ? "b-paid" : status === "REJECTED" ? "b-rejected" : "b-pending";
 
         const tr = document.createElement("tr");
@@ -583,6 +904,20 @@
       }
 
       document.getElementById("statPendingPayouts").textContent = String(pendingCount);
+    }
+
+    document.querySelectorAll("[data-filter-payout]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        payoutFilter = btn.getAttribute("data-filter-payout") || "ALL";
+        renderPayoutsTable();
+      });
+    });
+
+    onSnapshot(collection(db, "payout_requests"), (snap) => {
+      latestPayouts = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      renderPayoutsTable();
     }, (err) => {
       setStatus("Payouts লোড এরর: " + (err?.message || err), true);
     });
@@ -610,6 +945,167 @@
         }
       } catch (err) {
         showToast("Payout আপডেট হয়নি: " + (err?.message || ""));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Feature 2: Reports Management
+    const reportsTbody = document.getElementById("reportsTableBody");
+
+    function renderReportsTable() {
+      reportsTbody.innerHTML = "";
+      let openCount = 0;
+      for (const r of latestReports) {
+        if ((r.status || "OPEN").toUpperCase() === "OPEN") openCount++;
+      }
+
+      const filtered = latestReports.filter((r) => {
+        const st = (r.status || "OPEN").toUpperCase();
+        return reportFilter === "ALL" || st === reportFilter;
+      });
+
+      for (const r of filtered) {
+        const status = (r.status || "OPEN").toUpperCase();
+        const badgeClass = status === "RESOLVED" ? "b-approved" : "b-pending";
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${r.storyTitle || "নামহীন গল্প"}</strong><br/><small>পর্ব ${r.chapterNumber || "-"}</small></td>
+          <td><strong>${r.reason || "রিপোর্ট"}</strong><div class="preview-box">${r.details || ""}</div></td>
+          <td>${r.reporterName || r.reporterId || "পাঠক"}</td>
+          <td><span class="badge ${badgeClass}">${status}</span></td>
+          <td>
+            <div class="row-actions">
+              <button type="button" class="success" data-r-action="resolve" data-rid="${r.id}">Resolve</button>
+              <button type="button" class="danger" data-r-action="delete" data-rid="${r.id}">Delete</button>
+            </div>
+          </td>
+        `;
+        reportsTbody.appendChild(tr);
+      }
+
+      document.getElementById("statOpenReports").textContent = String(openCount);
+    }
+
+    document.querySelectorAll("[data-filter-report]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        reportFilter = btn.getAttribute("data-filter-report") || "ALL";
+        renderReportsTable();
+      });
+    });
+
+    onSnapshot(collection(db, "story_reports"), (snap) => {
+      latestReports = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      renderReportsTable();
+    });
+
+    reportsTbody.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-r-action]");
+      if (!btn) return;
+      const action = btn.getAttribute("data-r-action");
+      const rid = btn.getAttribute("data-rid");
+      if (!rid) return;
+
+      btn.disabled = true;
+      try {
+        if (action === "resolve") {
+          await updateDoc(doc(db, "story_reports", rid), { status: "RESOLVED" });
+          showToast("রিপোর্ট RESOLVED করা হয়েছে");
+        } else if (action === "delete") {
+          await deleteDoc(doc(db, "story_reports", rid));
+          showToast("রিপোর্ট ডিলিট করা হয়েছে");
+        }
+      } catch (err) {
+        showToast("রিপোর্ট আপডেট হয়নি: " + (err?.message || ""));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Feature 3: Announcements Banner
+    const announcementsTbody = document.getElementById("announcementsTableBody");
+
+    document.getElementById("btnPublishAnnouncement").addEventListener("click", async () => {
+      const btn = document.getElementById("btnPublishAnnouncement");
+      const title = document.getElementById("annTitle").value.trim();
+      const target = document.getElementById("annTarget").value;
+      const message = document.getElementById("annMessage").value.trim();
+
+      if (!title || !message) {
+        showToast("ঘোষণার শিরোনাম ও বার্তা লিখুন");
+        return;
+      }
+
+      btn.disabled = true;
+      try {
+        await addDoc(collection(db, "app_announcements"), {
+          title,
+          target,
+          message,
+          active: true,
+          createdAt: Date.now()
+        });
+        await setDoc(doc(db, "app_config", "global"), {
+          appNotice: `${title}: ${message}`,
+          updatedAt: Date.now()
+        }, { merge: true });
+
+        document.getElementById("annTitle").value = "";
+        document.getElementById("annMessage").value = "";
+        showToast("ঘোষণা প্রকাশ করা হয়েছে");
+      } catch (err) {
+        showToast("ঘোষণা প্রকাশ হয়নি: " + (err?.message || ""));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    onSnapshot(collection(db, "app_announcements"), (snap) => {
+      announcementsTbody.innerHTML = "";
+      const docs = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      for (const a of docs) {
+        const isActive = a.active !== false;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${a.title || ""}</strong><div class="preview-box">${a.message || ""}</div></td>
+          <td>${a.target || "ALL"}</td>
+          <td><span class="badge ${isActive ? "b-active" : "b-suspended"}">${isActive ? "ACTIVE" : "INACTIVE"}</span></td>
+          <td>
+            <div class="row-actions">
+              <button type="button" class="warning" data-ann-action="toggle" data-ann-id="${a.id}" data-next-active="${!isActive}">${isActive ? "Hide" : "Activate"}</button>
+              <button type="button" class="danger" data-ann-action="delete" data-ann-id="${a.id}">Delete</button>
+            </div>
+          </td>
+        `;
+        announcementsTbody.appendChild(tr);
+      }
+    });
+
+    announcementsTbody.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-ann-action]");
+      if (!btn) return;
+      const action = btn.getAttribute("data-ann-action");
+      const id = btn.getAttribute("data-ann-id");
+      if (!id) return;
+
+      btn.disabled = true;
+      try {
+        if (action === "toggle") {
+          const nextActive = btn.getAttribute("data-next-active") === "true";
+          await updateDoc(doc(db, "app_announcements", id), { active: nextActive });
+          showToast(nextActive ? "ঘোষণা সক্রিয় করা হয়েছে" : "ঘোষণা লুকানো হয়েছে");
+        } else if (action === "delete") {
+          await deleteDoc(doc(db, "app_announcements", id));
+          showToast("ঘোষণা ডিলিট করা হয়েছে");
+        }
+      } catch (err) {
+        showToast("আপডেট হয়নি: " + (err?.message || ""));
       } finally {
         btn.disabled = false;
       }
