@@ -1,0 +1,216 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+
+export default function SettingsPage() {
+  const [form, setForm] = useState({
+    defaultTheme: "LIGHT",
+    defaultFontSize: 17,
+    excerptWordLimit: 50,
+    ratePerThousandReads: 10,
+    minReadPercentForView: 75,
+    minWithdrawAmount: 10,
+    categories: "গল্প, রোমান্টিক, রহস্য, ভৌতিক",
+    appNotice: "",
+    allowWriterPublish: true,
+    requireRewardAdForLocked: true,
+    showCompletedBadge: true,
+    withdrawEnabled: true,
+    maintenanceMode: false,
+  });
+  const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    getDoc(doc(db, "app_config", "global")).then((snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data();
+      setForm({
+        defaultTheme: d.defaultTheme || "LIGHT",
+        defaultFontSize: d.defaultFontSize ?? 17,
+        excerptWordLimit: d.excerptWordLimit ?? 50,
+        ratePerThousandReads: d.ratePerThousandReads ?? 10,
+        minReadPercentForView: d.minReadPercentForView ?? 75,
+        minWithdrawAmount: d.minWithdrawAmount ?? 10,
+        categories: Array.isArray(d.categories) ? d.categories.join(", ") : "গল্প, রোমান্টিক, রহস্য, ভৌতিক",
+        appNotice: d.appNotice || "",
+        allowWriterPublish: d.allowWriterPublish ?? true,
+        requireRewardAdForLocked: d.requireRewardAdForLocked ?? true,
+        showCompletedBadge: d.showCompletedBadge ?? true,
+        withdrawEnabled: d.withdrawEnabled ?? true,
+        maintenanceMode: d.maintenanceMode ?? false,
+      });
+    });
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const categories = form.categories
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    await setDoc(
+      doc(db, "app_config", "global"),
+      {
+        defaultTheme: form.defaultTheme,
+        defaultFontSize: Number(form.defaultFontSize),
+        excerptWordLimit: Number(form.excerptWordLimit),
+        ratePerThousandReads: Number(form.ratePerThousandReads),
+        minReadPercentForView: Number(form.minReadPercentForView),
+        rewardAdEarningEnabled: false,
+        minWithdrawAmount: Number(form.minWithdrawAmount),
+        categories,
+        appNotice: form.appNotice.trim(),
+        allowWriterPublish: form.allowWriterPublish,
+        requireRewardAdForLocked: form.requireRewardAdForLocked,
+        showCompletedBadge: form.showCompletedBadge,
+        withdrawEnabled: form.withdrawEnabled,
+        maintenanceMode: form.maintenanceMode,
+        updatedAt: Date.now(),
+      },
+      { merge: true }
+    );
+    setToast("গ্লোবাল অ্যাপ সেটিংস সেভ হয়েছে!");
+    setTimeout(() => setToast(""), 2500);
+  };
+
+  return (
+    <form onSubmit={handleSave} className="bg-white p-6 rounded-2xl shadow-sm space-y-5">
+      <div>
+        <h2 className="text-xl font-bold">⚙️ গ্লোবাল অ্যাপ সেটিংস (app_config/global)</h2>
+        <p className="text-xs text-gray-500 mt-1">
+          ৭৫%+ রিড থেকে আয়ের হার, থিম এবং অ্যাপ ফিচার নিয়ন্ত্রণ করুন
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label className="text-xs font-bold text-gray-700">ডিফল্ট থিম</label>
+          <select
+            value={form.defaultTheme}
+            onChange={(e) => setForm({ ...form, defaultTheme: e.target.value })}
+            className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-gray-50 text-sm"
+          >
+            <option value="LIGHT">LIGHT</option>
+            <option value="READING">READING</option>
+            <option value="DARK">DARK</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="text-xs font-bold text-gray-700">প্রতি ১,০০০ রিডে আয় (৳)</label>
+          <input
+            type="number"
+            step="0.5"
+            min="0"
+            value={form.ratePerThousandReads}
+            onChange={(e) => setForm({ ...form, ratePerThousandReads: Number(e.target.value) })}
+            className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-gray-50 text-sm"
+          />
+        </div>
+
+        <div>
+          <label className="text-xs font-bold text-gray-700">View গণনার ন্যূনতম পড়ার হার (%)</label>
+          <input
+            type="number"
+            min="1"
+            max="100"
+            value={form.minReadPercentForView}
+            onChange={(e) => setForm({ ...form, minReadPercentForView: Number(e.target.value) })}
+            className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-gray-50 text-sm"
+          />
+        </div>
+
+        <div>
+          <label className="text-xs font-bold text-gray-700">সর্বনিম্ন উইথড্র পরিমাণ (৳)</label>
+          <input
+            type="number"
+            min="1"
+            value={form.minWithdrawAmount}
+            onChange={(e) => setForm({ ...form, minWithdrawAmount: Number(e.target.value) })}
+            className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-gray-50 text-sm"
+          />
+        </div>
+
+        <div>
+          <label className="text-xs font-bold text-gray-700">প্রিভিউ শব্দ সীমা</label>
+          <input
+            type="number"
+            min="20"
+            max="300"
+            value={form.excerptWordLimit}
+            onChange={(e) => setForm({ ...form, excerptWordLimit: Number(e.target.value) })}
+            className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-gray-50 text-sm"
+          />
+        </div>
+
+        <div>
+          <label className="text-xs font-bold text-gray-700">ডিফল্ট ফন্ট সাইজ (sp)</label>
+          <input
+            type="number"
+            step="0.5"
+            min="12"
+            max="28"
+            value={form.defaultFontSize}
+            onChange={(e) => setForm({ ...form, defaultFontSize: Number(e.target.value) })}
+            className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-gray-50 text-sm"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="text-xs font-bold text-gray-700">ক্যাটাগরি সমূহ (কমা দিয়ে লিখুন)</label>
+        <input
+          type="text"
+          value={form.categories}
+          onChange={(e) => setForm({ ...form, categories: e.target.value })}
+          className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-gray-50 text-sm"
+        />
+      </div>
+
+      <div>
+        <label className="text-xs font-bold text-gray-700">অ্যাপ নোটিশ / ঘোষণা</label>
+        <textarea
+          rows={2}
+          value={form.appNotice}
+          onChange={(e) => setForm({ ...form, appNotice: e.target.value })}
+          className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-gray-50 text-sm"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs font-semibold">
+        {[
+          ["allowWriterPublish", "রাইটারদের নতুন পর্ব সাবমিট চালু"],
+          ["requireRewardAdForLocked", "লকড পর্বে Reward Ad আনলক (আয় নেই)"],
+          ["showCompletedBadge", "সম্পন্ন গল্পের ব্যাজ দেখান"],
+          ["withdrawEnabled", "উইথড্র রিকোয়েস্ট চালু"],
+          ["maintenanceMode", "মেইনটেন্যান্স মোড"],
+        ].map(([key, label]) => (
+          <label key={key} className="flex items-center gap-2 p-3 rounded-xl bg-gray-50 border">
+            <input
+              type="checkbox"
+              checked={(form as any)[key]}
+              onChange={(e) => setForm({ ...form, [key]: e.target.checked })}
+            />
+            <span>{label}</span>
+          </label>
+        ))}
+      </div>
+
+      <button
+        type="submit"
+        className="px-5 py-2.5 rounded-xl bg-[#1877f2] text-white text-sm font-bold"
+      >
+        সেটিংস সেভ করুন
+      </button>
+
+      {toast && (
+        <div className="fixed bottom-5 right-5 bg-gray-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg">
+          {toast}
+        </div>
+      )}
+    </form>
+  );
+}
