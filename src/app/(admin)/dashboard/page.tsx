@@ -20,6 +20,7 @@ export default function DashboardPage() {
 
   const [ratePerThousand, setRatePerThousand] = useState<number>(10);
   const [minReadPercent, setMinReadPercent] = useState<number>(75);
+  const [minReadSeconds, setMinReadSeconds] = useState<number>(15);
   const [savingRate, setSavingRate] = useState(false);
   const [toast, setToast] = useState("");
 
@@ -29,6 +30,7 @@ export default function DashboardPage() {
       const d = snap.data();
       setRatePerThousand(Number(d.ratePerThousandReads ?? 10));
       setMinReadPercent(Number(d.minReadPercentForView ?? 75));
+      setMinReadSeconds(Number(d.minReadSecondsForView ?? 15));
     });
 
     const unsubUsers = onSnapshot(collection(db, "users"), (snap) => {
@@ -87,17 +89,26 @@ export default function DashboardPage() {
     e.preventDefault();
     setSavingRate(true);
     try {
+      const safePercent = Math.min(100, Math.max(1, Number(minReadPercent) || 75));
+      const safeSeconds = Math.min(300, Math.max(3, Number(minReadSeconds) || 15));
+      const safeRate = Math.max(0, Number(ratePerThousand) || 0);
+
       await setDoc(
         doc(db, "app_config", "global"),
         {
-          ratePerThousandReads: Number(ratePerThousand || 0),
-          minReadPercentForView: Number(minReadPercent || 75),
+          ratePerThousandReads: safeRate,
+          minReadPercentForView: safePercent,
+          minReadSecondsForView: safeSeconds,
           rewardAdEarningEnabled: false,
+          unlockRewardAmount: 0,
           updatedAt: Date.now(),
         },
         { merge: true }
       );
-      setToast(`প্রতি ১,০০০ রিডে ৳${Number(ratePerThousand || 0)} রেট সেভ হয়েছে!`);
+      setMinReadPercent(safePercent);
+      setMinReadSeconds(safeSeconds);
+      setRatePerThousand(safeRate);
+      setToast(`প্রতি ১,০০০ রিডে ৳${safeRate} (${safePercent}%+, ${safeSeconds}s) রেট সেভ হয়েছে!`);
       setTimeout(() => setToast(""), 2800);
     } finally {
       setSavingRate(false);
@@ -111,7 +122,7 @@ export default function DashboardPage() {
       <div className="bg-white p-6 rounded-2xl shadow-sm">
         <h2 className="text-xl font-bold">📊 ড্যাশবোর্ড ও সারসংক্ষেপ</h2>
         <p className="text-xs text-gray-500 mt-1">
-          শুধুমাত্র {minReadPercent}%+ গল্প পড়া (Read) থেকে আয় গণনা করা হয়; Rewarded Ad আনলকে কোনো আয় যোগ হয় না।
+          ন্যূনতম {minReadPercent}%+ গল্প পড়া ও অন্তত {minReadSeconds} সেকেন্ড থাকা (Read) থেকে আয় গণনা করা হয়; Rewarded Ad আনলকে কোনো আয় যোগ হয় না।
         </p>
       </div>
 
@@ -126,7 +137,7 @@ export default function DashboardPage() {
               💰 প্রতি ১,০০০ রিডে আয়ের হার নির্ধারণ (Read Rate Control)
             </h3>
             <p className="text-xs text-gray-500 mt-0.5">
-              বর্তমান হিসাব: প্রতি ১টি বৈধ রিডে ({minReadPercent}%+ পঠিত) লেখক পাবেন{" "}
+              বর্তমান হিসাব: প্রতি ১টি বৈধ রিডে ({minReadPercent}%+ পঠিত, ≥{minReadSeconds}s) লেখক পাবেন{" "}
               <strong className="text-gray-900">৳{perSingleRead}</strong>
             </p>
           </div>
@@ -135,7 +146,7 @@ export default function DashboardPage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
           <div>
             <label className="text-xs font-bold text-gray-700">
               প্রতি ১,০০০ রিডে কত টাকা দেবেন (৳)
@@ -162,6 +173,21 @@ export default function DashboardPage() {
               required
               value={minReadPercent}
               onChange={(e) => setMinReadPercent(Number(e.target.value))}
+              className="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-gray-300 bg-gray-50 text-sm font-bold"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-gray-700">
+              ন্যূনতম পড়ার সময় (সেকেন্ড)
+            </label>
+            <input
+              type="number"
+              min="3"
+              max="300"
+              required
+              value={minReadSeconds}
+              onChange={(e) => setMinReadSeconds(Number(e.target.value))}
               className="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-gray-300 bg-gray-50 text-sm font-bold"
             />
           </div>
