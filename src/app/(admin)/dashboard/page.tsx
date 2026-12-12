@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { collection, onSnapshot } from "firebase/firestore";
+import { collection, doc, getDoc, onSnapshot, setDoc } from "firebase/firestore";
 import Link from "next/link";
 import { db } from "@/lib/firebase";
 
@@ -18,7 +18,19 @@ export default function DashboardPage() {
     pendingPayoutAmount: 0,
   });
 
+  const [ratePerThousand, setRatePerThousand] = useState<number>(10);
+  const [minReadPercent, setMinReadPercent] = useState<number>(75);
+  const [savingRate, setSavingRate] = useState(false);
+  const [toast, setToast] = useState("");
+
   useEffect(() => {
+    getDoc(doc(db, "app_config", "global")).then((snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data();
+      setRatePerThousand(Number(d.ratePerThousandReads ?? 10));
+      setMinReadPercent(Number(d.minReadPercentForView ?? 75));
+    });
+
     const unsubUsers = onSnapshot(collection(db, "users"), (snap) => {
       setStats((s) => ({ ...s, users: snap.size }));
     });
@@ -71,18 +83,104 @@ export default function DashboardPage() {
     };
   }, []);
 
+  const handleSaveRate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingRate(true);
+    try {
+      await setDoc(
+        doc(db, "app_config", "global"),
+        {
+          ratePerThousandReads: Number(ratePerThousand || 0),
+          minReadPercentForView: Number(minReadPercent || 75),
+          rewardAdEarningEnabled: false,
+          updatedAt: Date.now(),
+        },
+        { merge: true }
+      );
+      setToast(`প্রতি ১,০০০ রিডে ৳${Number(ratePerThousand || 0)} রেট সেভ হয়েছে!`);
+      setTimeout(() => setToast(""), 2800);
+    } finally {
+      setSavingRate(false);
+    }
+  };
+
+  const perSingleRead = (Number(ratePerThousand || 0) / 1000).toFixed(4);
+
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-2xl shadow-sm">
         <h2 className="text-xl font-bold">📊 ড্যাশবোর্ড ও সারসংক্ষেপ</h2>
         <p className="text-xs text-gray-500 mt-1">
-          শুধুমাত্র ৭৫%+ গল্প পড়া (Read) থেকে আয় গণনা করা হয়; Rewarded Ad আনলকে কোনো আয় যোগ হয় না।
+          শুধুমাত্র {minReadPercent}%+ গল্প পড়া (Read) থেকে আয় গণনা করা হয়; Rewarded Ad আনলকে কোনো আয় যোগ হয় না।
         </p>
       </div>
 
+      {/* প্রতি ১,০০০ রিডে আয়ের রেট সরাসরি সেট করার কার্ড */}
+      <form
+        onSubmit={handleSaveRate}
+        className="bg-white p-6 rounded-2xl shadow-sm border-2 border-[#1877f2]/20 space-y-4"
+      >
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base font-bold text-[#1877f2]">
+              💰 প্রতি ১,০০০ রিডে আয়ের হার নির্ধারণ (Read Rate Control)
+            </h3>
+            <p className="text-xs text-gray-500 mt-0.5">
+              বর্তমান হিসাব: প্রতি ১টি বৈধ রিডে ({minReadPercent}%+ পঠিত) লেখক পাবেন{" "}
+              <strong className="text-gray-900">৳{perSingleRead}</strong>
+            </p>
+          </div>
+          <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-[#1877f2]">
+            Reward Ad আয়: ৳0.00 (বন্ধ)
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+          <div>
+            <label className="text-xs font-bold text-gray-700">
+              প্রতি ১,০০০ রিডে কত টাকা দেবেন (৳)
+            </label>
+            <input
+              type="number"
+              step="0.5"
+              min="0"
+              required
+              value={ratePerThousand}
+              onChange={(e) => setRatePerThousand(Number(e.target.value))}
+              className="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-gray-300 bg-gray-50 text-sm font-bold"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-gray-700">
+              View গণনার ন্যূনতম পড়ার হার (%)
+            </label>
+            <input
+              type="number"
+              min="1"
+              max="100"
+              required
+              value={minReadPercent}
+              onChange={(e) => setMinReadPercent(Number(e.target.value))}
+              className="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-gray-300 bg-gray-50 text-sm font-bold"
+            />
+          </div>
+
+          <div>
+            <button
+              type="submit"
+              disabled={savingRate}
+              className="w-full py-2.5 px-4 rounded-xl bg-[#1877f2] text-white text-sm font-bold hover:opacity-95 disabled:opacity-50"
+            >
+              {savingRate ? "সেভ হচ্ছে..." : "রেট আপডেট করুন"}
+            </button>
+          </div>
+        </div>
+      </form>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-2xl shadow-sm">
-          <div className="text-xs font-semibold text-gray-500">মোট রিড (৭৫%+ পঠিত)</div>
+          <div className="text-xs font-semibold text-gray-500">মোট রিড ({minReadPercent}%+ পঠিত)</div>
           <div className="text-2xl font-bold mt-1">{stats.totalReads75}</div>
           <div className="text-xs text-emerald-600 mt-1">মোট আয়: ৳{stats.totalReadIncome.toFixed(2)}</div>
         </div>
@@ -143,6 +241,12 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      {toast && (
+        <div className="fixed bottom-5 right-5 bg-gray-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg">
+          {toast}
+        </div>
+      )}
     </div>
   );
 }
