@@ -11,6 +11,7 @@ export default function SettingsPage() {
     excerptWordLimit: 50,
     ratePerThousandReads: 10,
     minReadPercentForView: 75,
+    minReadSecondsForView: 15,
     minWithdrawAmount: 10,
     categories: "গল্প, রোমান্টিক, রহস্য, ভৌতিক",
     appNotice: "",
@@ -32,6 +33,7 @@ export default function SettingsPage() {
         excerptWordLimit: d.excerptWordLimit ?? 50,
         ratePerThousandReads: d.ratePerThousandReads ?? 10,
         minReadPercentForView: d.minReadPercentForView ?? 75,
+        minReadSecondsForView: d.minReadSecondsForView ?? 15,
         minWithdrawAmount: d.minWithdrawAmount ?? 10,
         categories: Array.isArray(d.categories) ? d.categories.join(", ") : "গল্প, রোমান্টিক, রহস্য, ভৌতিক",
         appNotice: d.appNotice || "",
@@ -51,6 +53,9 @@ export default function SettingsPage() {
       .map((s) => s.trim())
       .filter(Boolean);
 
+    const safeMinPercent = Math.min(100, Math.max(1, Number(form.minReadPercentForView) || 75));
+    const safeMinSeconds = Math.min(300, Math.max(3, Number(form.minReadSecondsForView) || 15));
+
     await setDoc(
       doc(db, "app_config", "global"),
       {
@@ -58,8 +63,10 @@ export default function SettingsPage() {
         defaultFontSize: Number(form.defaultFontSize),
         excerptWordLimit: Number(form.excerptWordLimit),
         ratePerThousandReads: Number(form.ratePerThousandReads),
-        minReadPercentForView: Number(form.minReadPercentForView),
+        minReadPercentForView: safeMinPercent,
+        minReadSecondsForView: safeMinSeconds,
         rewardAdEarningEnabled: false,
+        unlockRewardAmount: 0,
         minWithdrawAmount: Number(form.minWithdrawAmount),
         categories,
         appNotice: form.appNotice.trim(),
@@ -83,7 +90,7 @@ export default function SettingsPage() {
       <div>
         <h2 className="text-xl font-bold">⚙️ গ্লোবাল অ্যাপ সেটিংস (app_config/global)</h2>
         <p className="text-xs text-gray-500 mt-1">
-          প্রতি ১,০০০ রিডে আয়ের হার, ন্যূনতম পড়ার সীমা এবং অ্যাপ ফিচার নিয়ন্ত্রণ করুন
+          প্রতি ১,০০০ রিডে আয়ের হার, ন্যূনতম পড়ার সীমা ও সময় এবং অ্যাপ ফিচার নিয়ন্ত্রণ করুন
         </p>
       </div>
 
@@ -98,7 +105,7 @@ export default function SettingsPage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <label className="text-xs font-bold text-gray-700">প্রতি ১,০০০ রিডে আয় (৳)</label>
             <input
@@ -119,6 +126,18 @@ export default function SettingsPage() {
               max="100"
               value={form.minReadPercentForView}
               onChange={(e) => setForm({ ...form, minReadPercentForView: Number(e.target.value) })}
+              className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-white text-sm font-bold"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-gray-700">ন্যূনতম পড়ার সময় (সেকেন্ড)</label>
+            <input
+              type="number"
+              min="3"
+              max="300"
+              value={form.minReadSecondsForView}
+              onChange={(e) => setForm({ ...form, minReadSecondsForView: Number(e.target.value) })}
               className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-white text-sm font-bold"
             />
           </div>
