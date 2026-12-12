@@ -76,13 +76,64 @@ export default function SettingsPage() {
     setTimeout(() => setToast(""), 2500);
   };
 
+  const singleReadEarning = (Number(form.ratePerThousandReads || 0) / 1000).toFixed(4);
+
   return (
-    <form onSubmit={handleSave} className="bg-white p-6 rounded-2xl shadow-sm space-y-5">
+    <form onSubmit={handleSave} className="bg-white p-6 rounded-2xl shadow-sm space-y-6">
       <div>
         <h2 className="text-xl font-bold">⚙️ গ্লোবাল অ্যাপ সেটিংস (app_config/global)</h2>
         <p className="text-xs text-gray-500 mt-1">
-          ৭৫%+ রিড থেকে আয়ের হার, থিম এবং অ্যাপ ফিচার নিয়ন্ত্রণ করুন
+          প্রতি ১,০০০ রিডে আয়ের হার, ন্যূনতম পড়ার সীমা এবং অ্যাপ ফিচার নিয়ন্ত্রণ করুন
         </p>
+      </div>
+
+      {/* হাইলাইট করা ইনকাম রেট সেকশন */}
+      <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3">
+        <div className="flex flex-wrap justify-between items-center gap-2">
+          <h3 className="text-sm font-bold text-[#1877f2]">
+            💰 রাইটার আয় ও ভিউ গণনার নিয়ম
+          </h3>
+          <span className="text-xs font-bold text-gray-700">
+            ১ রিড = ৳{singleReadEarning} | ১,০০০ রিড = ৳{Number(form.ratePerThousandReads || 0)}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className="text-xs font-bold text-gray-700">প্রতি ১,০০০ রিডে আয় (৳)</label>
+            <input
+              type="number"
+              step="0.5"
+              min="0"
+              value={form.ratePerThousandReads}
+              onChange={(e) => setForm({ ...form, ratePerThousandReads: Number(e.target.value) })}
+              className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-white text-sm font-bold"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-gray-700">View গণনার ন্যূনতম পড়ার হার (%)</label>
+            <input
+              type="number"
+              min="1"
+              max="100"
+              value={form.minReadPercentForView}
+              onChange={(e) => setForm({ ...form, minReadPercentForView: Number(e.target.value) })}
+              className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-white text-sm font-bold"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-gray-700">সর্বনিম্ন উইথড্র পরিমাণ (৳)</label>
+            <input
+              type="number"
+              min="1"
+              value={form.minWithdrawAmount}
+              onChange={(e) => setForm({ ...form, minWithdrawAmount: Number(e.target.value) })}
+              className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-white text-sm font-bold"
+            />
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -97,41 +148,6 @@ export default function SettingsPage() {
             <option value="READING">READING</option>
             <option value="DARK">DARK</option>
           </select>
-        </div>
-
-        <div>
-          <label className="text-xs font-bold text-gray-700">প্রতি ১,০০০ রিডে আয় (৳)</label>
-          <input
-            type="number"
-            step="0.5"
-            min="0"
-            value={form.ratePerThousandReads}
-            onChange={(e) => setForm({ ...form, ratePerThousandReads: Number(e.target.value) })}
-            className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-gray-50 text-sm"
-          />
-        </div>
-
-        <div>
-          <label className="text-xs font-bold text-gray-700">View গণনার ন্যূনতম পড়ার হার (%)</label>
-          <input
-            type="number"
-            min="1"
-            max="100"
-            value={form.minReadPercentForView}
-            onChange={(e) => setForm({ ...form, minReadPercentForView: Number(e.target.value) })}
-            className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-gray-50 text-sm"
-          />
-        </div>
-
-        <div>
-          <label className="text-xs font-bold text-gray-700">সর্বনিম্ন উইথড্র পরিমাণ (৳)</label>
-          <input
-            type="number"
-            min="1"
-            value={form.minWithdrawAmount}
-            onChange={(e) => setForm({ ...form, minWithdrawAmount: Number(e.target.value) })}
-            className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-gray-50 text-sm"
-          />
         </div>
 
         <div>
