@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { collection, doc, increment, onSnapshot, setDoc } from "firebase/firestore";
+import { addDoc, collection, doc, increment, onSnapshot, setDoc } from "firebase/firestore";
 import { db, sendUserNotification, toUserRecipientId } from "@/lib/firebase";
 
 interface WriterRow {
@@ -12,6 +12,8 @@ interface WriterRow {
   approvalStatus?: string;
   balance?: number;
   readEarnedAmount?: number;
+  targetBonusEarned?: number;
+  customBonusEarned?: number;
   totalReads?: number;
   totalUnlockedViews?: number;
 }
@@ -21,6 +23,7 @@ export default function WritersManagementPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [customAmount, setCustomAmount] = useState<Record<string, string>>({});
+  const [customMessage, setCustomMessage] = useState<Record<string, string>>({});
   const [toast, setToast] = useState("");
 
   useEffect(() => {
@@ -67,22 +70,48 @@ export default function WritersManagementPage() {
     notify(`Writer স্ট্যাটাস ${nextStatus} করা হয়েছে`);
   };
 
-  const adjustBalance = async (w: WriterRow, delta: number) => {
+  const adjustBalance = async (w: WriterRow, delta: number, noteText?: string) => {
     if (!delta || Number.isNaN(delta)) return;
     const phone = w.phone || w.id.replace("writer_", "");
     const recipientId = toUserRecipientId(w.id, phone);
+    const cleanNote = (noteText || "").trim();
 
-    await setDoc(doc(db, "writers", w.id), { balance: increment(delta) }, { merge: true });
-    if (delta > 0 && recipientId) {
-      await sendUserNotification({
-        recipientId,
-        type: "MILESTONE_BONUS",
-        title: `🎁 আপনার অ্যাকাউন্টে +৳${delta} যুক্ত হয়েছে!`,
-        message: `অ্যাডমিন প্যানেল থেকে আপনার ব্যালেন্সে ৳${delta} অ্যাডজাস্ট করা হয়েছে।`,
-        writerId: w.id,
-      });
+    const writerUpdate: Record<string, any> = {
+      balance: increment(delta),
+      updatedAt: Date.now(),
+    };
+    if (delta > 0) {
+      writerUpdate.customBonusEarned = increment(delta);
     }
-    notify(`ব্যালেন্স ${delta > 0 ? "+" : ""}৳${delta} আপডেট হয়েছে`);
+
+    await setDoc(doc(db, "writers", w.id), writerUpdate, { merge: true });
+
+    if (delta > 0) {
+      const notifMsg =
+        cleanNote ||
+        `অ্যাডমিন প্যানেল থেকে আপনার ওয়ালেটে ৳${delta.toFixed(2)} কাস্টম বোনাস যুক্ত করা হয়েছে।`;
+
+      await addDoc(collection(db, "writer_bonus_logs"), {
+        writerId: w.id,
+        writerName: w.writerName || "Writer",
+        type: "CUSTOM",
+        amount: delta,
+        message: notifMsg,
+        createdAt: Date.now(),
+      });
+
+      if (recipientId) {
+        await sendUserNotification({
+          recipientId,
+          type: "CUSTOM_BONUS_AWARDED",
+          title: `🎁 আপনি ৳${delta.toFixed(2)} বোনাস পেয়েছেন!`,
+          message: notifMsg,
+          writerId: w.id,
+        });
+      }
+    }
+
+    notify(`ব্যালেন্স ${delta > 0 ? "+" : ""}৳${delta} ও নোটিফিকেশন পাঠানো হয়েছে`);
   };
 
   const filtered = writers.filter((w) => {
@@ -103,7 +132,7 @@ export default function WritersManagementPage() {
         <div>
           <h2 className="text-xl font-bold">✍️ রাইটার ম্যানেজমেন্ট (Writers)</h2>
           <p className="text-xs text-gray-500 mt-1">
-            লেখক অ্যাপ্রুভাল, ৭৫%+ রিড আয়, এবং ম্যানুয়াল ব্যালেন্স নিয়ন্ত্রণ
+            লেখক অ্যাপ্রুভাল, ৭৫%+ রিড আয়, এবং কাস্টম বোনাস + মেসেজ নোটিফিকেশন
           </p>
         </div>
 
@@ -134,9 +163,9 @@ export default function WritersManagementPage() {
             <tr>
               <th className="p-3.5">রাইটার তথ্য</th>
               <th className="p-3.5">Approval</th>
-              <th className="p-3.5">রিড ও আয়</th>
+              <th className="p-3.5">রিড, বোনাস ও আয়</th>
               <th className="p-3.5">বর্তমান ব্যালেন্স</th>
-              <th className="p-3.5">অ্যাকশন</th>
+              <th className="p-3.5">অ্যাকশন ও কাস্টম বোনাস</th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -149,23 +178,27 @@ export default function WritersManagementPage() {
                   ? "bg-red-100 text-red-700"
                   : "bg-amber-100 text-amber-800";
 
+              const totalBonus =
+                Number(w.targetBonusEarned || 0) + Number(w.customBonusEarned || 0);
+
               return (
                 <tr key={w.id}>
-                  <td className="p-3.5">
+                  <td className="p-3.5 align-top">
                     <div className="font-bold">{w.writerName || "Mahmud"}</div>
                     <div className="text-xs text-gray-500">{w.phone || w.id}</div>
                     {w.bio && <div className="text-xs text-gray-400 mt-1 line-clamp-1">{w.bio}</div>}
                   </td>
-                  <td className="p-3.5">
+                  <td className="p-3.5 align-top">
                     <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${badge}`}>{st}</span>
                   </td>
-                  <td className="p-3.5 text-xs">
-                    <div className="font-bold">👁️ {Number(w.totalReads || 0)} রিড (৭৫%+)</div>
+                  <td className="p-3.5 text-xs align-top">
+                    <div className="font-bold">👁️ {Number(w.totalReads || 0)} রিড</div>
                     <div className="text-emerald-700">রিড আয়: ৳{Number(w.readEarnedAmount || 0).toFixed(2)}</div>
+                    <div className="text-purple-700">🎁 বোনাস: ৳{totalBonus.toFixed(2)}</div>
                     <div className="text-gray-400">🔓 {Number(w.totalUnlockedViews || 0)} আনলক (আয় নেই)</div>
                   </td>
-                  <td className="p-3.5 font-bold text-base">৳{Number(w.balance || 0).toFixed(2)}</td>
-                  <td className="p-3.5 space-y-2">
+                  <td className="p-3.5 font-bold text-base align-top">৳{Number(w.balance || 0).toFixed(2)}</td>
+                  <td className="p-3.5 space-y-2 align-top">
                     <div className="flex flex-wrap gap-1.5">
                       <button
                         onClick={() => updateApproval(w, "APPROVED")}
@@ -187,9 +220,10 @@ export default function WritersManagementPage() {
                       </button>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <input
                         type="number"
+                        step="0.5"
                         placeholder="৳ পরিমাণ"
                         value={customAmount[w.id] || ""}
                         onChange={(e) =>
@@ -197,14 +231,28 @@ export default function WritersManagementPage() {
                         }
                         className="w-24 px-2 py-1 rounded-lg border border-gray-300 text-xs"
                       />
+                      <input
+                        type="text"
+                        placeholder="নোটিফিকেশন মেসেজ..."
+                        value={customMessage[w.id] || ""}
+                        onChange={(e) =>
+                          setCustomMessage((prev) => ({ ...prev, [w.id]: e.target.value }))
+                        }
+                        className="w-44 px-2 py-1 rounded-lg border border-gray-300 text-xs"
+                      />
                       <button
                         onClick={() => {
-                          adjustBalance(w, Number(customAmount[w.id] || 0));
+                          adjustBalance(
+                            w,
+                            Number(customAmount[w.id] || 0),
+                            customMessage[w.id] || ""
+                          );
                           setCustomAmount((prev) => ({ ...prev, [w.id]: "" }));
+                          setCustomMessage((prev) => ({ ...prev, [w.id]: "" }));
                         }}
                         className="px-2.5 py-1 rounded-lg bg-[#1877f2] text-white text-xs font-bold"
                       >
-                        যোগ/বিয়োগ
+                        বোনাস ও মেসেজ পাঠান
                       </button>
                     </div>
                   </td>
