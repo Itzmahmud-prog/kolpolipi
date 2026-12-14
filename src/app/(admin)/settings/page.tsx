@@ -20,6 +20,11 @@ export default function SettingsPage() {
     showCompletedBadge: true,
     withdrawEnabled: true,
     maintenanceMode: false,
+    targetBonusEnabled: false,
+    targetBonusPeriod: "MONTHLY",
+    targetBonusMetric: "VIEWS",
+    targetBonusThreshold: 1000,
+    targetBonusAmount: 100,
   });
   const [toast, setToast] = useState("");
 
@@ -42,6 +47,11 @@ export default function SettingsPage() {
         showCompletedBadge: d.showCompletedBadge ?? true,
         withdrawEnabled: d.withdrawEnabled ?? true,
         maintenanceMode: d.maintenanceMode ?? false,
+        targetBonusEnabled: d.targetBonusEnabled ?? false,
+        targetBonusPeriod: d.targetBonusPeriod === "WEEKLY" ? "WEEKLY" : "MONTHLY",
+        targetBonusMetric: d.targetBonusMetric === "REACTIONS" ? "REACTIONS" : "VIEWS",
+        targetBonusThreshold: d.targetBonusThreshold ?? 1000,
+        targetBonusAmount: d.targetBonusAmount ?? 100,
       });
     });
   }, []);
@@ -55,6 +65,8 @@ export default function SettingsPage() {
 
     const safeMinPercent = Math.min(100, Math.max(1, Number(form.minReadPercentForView) || 75));
     const safeMinSeconds = Math.min(300, Math.max(3, Number(form.minReadSecondsForView) || 15));
+    const safeTargetThreshold = Math.max(1, Number(form.targetBonusThreshold) || 1000);
+    const safeTargetAmount = Math.max(0, Number(form.targetBonusAmount) || 0);
 
     await setDoc(
       doc(db, "app_config", "global"),
@@ -75,11 +87,16 @@ export default function SettingsPage() {
         showCompletedBadge: form.showCompletedBadge,
         withdrawEnabled: form.withdrawEnabled,
         maintenanceMode: form.maintenanceMode,
+        targetBonusEnabled: Boolean(form.targetBonusEnabled),
+        targetBonusPeriod: form.targetBonusPeriod === "WEEKLY" ? "WEEKLY" : "MONTHLY",
+        targetBonusMetric: form.targetBonusMetric === "REACTIONS" ? "REACTIONS" : "VIEWS",
+        targetBonusThreshold: safeTargetThreshold,
+        targetBonusAmount: safeTargetAmount,
         updatedAt: Date.now(),
       },
       { merge: true }
     );
-    setToast("গ্লোবাল অ্যাপ সেটিংস সেভ হয়েছে!");
+    setToast("গ্লোবাল অ্যাপ সেটিংস ও টার্গেট বোনাস সেভ হয়েছে!");
     setTimeout(() => setToast(""), 2500);
   };
 
@@ -90,7 +107,7 @@ export default function SettingsPage() {
       <div>
         <h2 className="text-xl font-bold">⚙️ গ্লোবাল অ্যাপ সেটিংস (app_config/global)</h2>
         <p className="text-xs text-gray-500 mt-1">
-          প্রতি ১,০০০ রিডে আয়ের হার, ন্যূনতম পড়ার সীমা ও সময় এবং অ্যাপ ফিচার নিয়ন্ত্রণ করুন
+          প্রতি ১,০০০ রিডে আয়ের হার, সাপ্তাহিক/মাসিক টার্গেট বোনাস ও অ্যাপ ফিচার নিয়ন্ত্রণ করুন
         </p>
       </div>
 
@@ -149,6 +166,74 @@ export default function SettingsPage() {
               min="1"
               value={form.minWithdrawAmount}
               onChange={(e) => setForm({ ...form, minWithdrawAmount: Number(e.target.value) })}
+              className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-white text-sm font-bold"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* সাপ্তাহিক / মাসিক টার্গেট বোনাস সেকশন */}
+      <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+        <div className="flex flex-wrap justify-between items-center gap-2">
+          <h3 className="text-sm font-bold text-emerald-800">
+            🎯 রাইটার টার্গেট বোনাস (Weekly / Monthly)
+          </h3>
+          <label className="flex items-center gap-2 text-xs font-bold text-emerald-900">
+            <input
+              type="checkbox"
+              checked={form.targetBonusEnabled}
+              onChange={(e) => setForm({ ...form, targetBonusEnabled: e.target.checked })}
+            />
+            <span>টার্গেট বোনাস সিস্টেম চালু</span>
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label className="text-xs font-bold text-gray-700">সময়কাল (Period)</label>
+            <select
+              value={form.targetBonusPeriod}
+              onChange={(e) => setForm({ ...form, targetBonusPeriod: e.target.value })}
+              className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-white text-sm font-bold"
+            >
+              <option value="WEEKLY">সাপ্তাহিক (Weekly)</option>
+              <option value="MONTHLY">মাসিক (Monthly)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-gray-700">টার্গেটের ধরন (View / Reaction)</label>
+            <select
+              value={form.targetBonusMetric}
+              onChange={(e) => setForm({ ...form, targetBonusMetric: e.target.value })}
+              className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-white text-sm font-bold"
+            >
+              <option value="VIEWS">যোগ্য ভিউ (Views)</option>
+              <option value="REACTIONS">লাভ / রিঅ্যাকশন (Reactions)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-gray-700">
+              টার্গেট সংখ্যা ({form.targetBonusMetric === "REACTIONS" ? "রিঅ্যাকশন" : "ভিউ"})
+            </label>
+            <input
+              type="number"
+              min="1"
+              value={form.targetBonusThreshold}
+              onChange={(e) => setForm({ ...form, targetBonusThreshold: Number(e.target.value) })}
+              className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-white text-sm font-bold"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-gray-700">বোনাস পরিমাণ (৳)</label>
+            <input
+              type="number"
+              step="1"
+              min="0"
+              value={form.targetBonusAmount}
+              onChange={(e) => setForm({ ...form, targetBonusAmount: Number(e.target.value) })}
               className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 bg-white text-sm font-bold"
             />
           </div>
