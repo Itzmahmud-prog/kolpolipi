@@ -1,8 +1,85 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { doc, getDoc, setDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { collection, doc, getDoc, getDocs, setDoc } from "firebase/firestore";
+import { db, sendUserNotification, toUserRecipientId } from "@/lib/firebase";
+
+function getAdminPeriodKey(periodType: string): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  if (periodType === "WEEKLY") {
+    const firstJan = new Date(year, 0, 1);
+    const days = Math.floor((now.getTime() - firstJan.getTime()) / 86400000);
+    const week = Math.ceil((days + firstJan.getDay() + 1) / 7);
+    return `${year}-W${String(week).padStart(2, "0")}`;
+  }
+  const month = now.getMonth() + 1;
+  return `${year}-${String(month).padStart(2, "0")}`;
+}
+
+async function notifyWritersTargetStarted({
+  period,
+  metric,
+  threshold,
+  amount,
+}: {
+  period: string;
+  metric: string;
+  threshold: number;
+  amount: number;
+}) {
+  const periodType = period === "WEEKLY" ? "WEEKLY" : "MONTHLY";
+  const periodKey = getAdminPeriodKey(periodType);
+  const cycleRef = doc(db, "writer_bonus_cycles", `${periodType}_${periodKey}`);
+  const existingCycle = await getDoc(cycleRef);
+
+  if (existingCycle.exists() && existingCycle.data()?.notified) {
+    return false;
+  }
+
+  const periodLabel = periodType === "WEEKLY" ? "সাপ্তাহিক" : "মাসিক";
+  const metricLabel = metric === "REACTIONS" ? "রিঅ্যাকশন" : "যোগ্য ভিউ";
+
+  await setDoc(
+    cycleRef,
+    {
+      periodType,
+      periodKey,
+      metric,
+      threshold,
+      amount,
+      notified: true,
+      startedAt: Date.now(),
+    },
+    { merge: true }
+  );
+
+  const writersSnap = await getDocs(collection(db, "writers"));
+  const tasks: Promise<any>[] = [];
+
+  writersSnap.forEach((wDoc) => {
+    const data = wDoc.data() as any;
+    const status = String(data.approvalStatus || "APPROVED").toUpperCase();
+    if (status === "REJECTED") return;
+
+    const recipientId = toUserRecipientId(wDoc.id, data.phone);
+    if (!recipientId) return;
+
+    tasks.push(
+      sendUserNotification({
+        recipientId,
+        type: "TARGET_BONUS_STARTED",
+        title: `🎯 নতুন ${periodLabel} টার্গেট বোনাস শুরু হয়েছে!`,
+        message: `এই ${periodLabel} পিরিয়ডে ${threshold} টি ${metricLabel} পূর্ণ করলে পাবেন ৳${Number(amount).toFixed(2)} বোনাস। এখনই লেখা শুরু করুন!`,
+        writerId: wDoc.id,
+        dedupeKey: `target_start_${wDoc.id}_${periodType}_${periodKey}`,
+      })
+    );
+  });
+
+  await Promise.allSettled(tasks);
+  return true;
+}
 
 export default function SettingsPage() {
   const [form, setForm] = useState({
@@ -96,8 +173,23 @@ export default function SettingsPage() {
       },
       { merge: true }
     );
-    setToast("গ্লোবাল অ্যাপ সেটিংস ও টার্গেট বোনাস সেভ হয়েছে!");
-    setTimeout(() => setToast(""), 2500);
+
+    let sentStartNotice = false;
+    if (form.targetBonusEnabled && safeTargetAmount > 0) {
+      sentStartNotice = await notifyWritersTargetStarted({
+        period: form.targetBonusPeriod,
+        metric: form.targetBonusMetric,
+        threshold: safeTargetThreshold,
+        amount: safeTargetAmount,
+      });
+    }
+
+    setToast(
+      sentStartNotice
+        ? "সেটিংস সেভ হয়েছে ও লেখকদের টার্গেট শুরুর নোটিফিকেশন পাঠানো হয়েছে!"
+        : "গ্লোবাল অ্যাপ সেটিংস সেভ হয়েছে!"
+    );
+    setTimeout(() => setToast(""), 3000);
   };
 
   const singleReadEarning = (Number(form.ratePerThousandReads || 0) / 1000).toFixed(4);
