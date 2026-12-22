@@ -9,6 +9,7 @@ import {
   Users,
   PenTool,
   BookOpen,
+  BookmarkPlus,
   Wallet,
   Bell,
   Settings,
@@ -20,6 +21,7 @@ const navItems = [
   { href: "/users", label: "ইউজার (Reader)", icon: Users },
   { href: "/writers", label: "রাইটার (Writer)", icon: PenTool },
   { href: "/chapters", label: "গল্প ও পর্ব মডারেশন", icon: BookOpen },
+  { href: "/collected-stories", label: "কালেক্টেড গল্প (Collected)", icon: BookmarkPlus },
   { href: "/payouts", label: "উইথড্র ও পেমেন্ট", icon: Wallet },
   { href: "/notifications", label: "নোটিফিকেশন ও ঘোষণা", icon: Bell },
   { href: "/settings", label: "গ্লোবাল সেটিংস", icon: Settings },
@@ -45,7 +47,7 @@ export default function Sidebar() {
         <nav className="p-3 flex lg:flex-col gap-1 overflow-x-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href;
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}
