@@ -5,6 +5,7 @@ import {
   addDoc,
   collection,
   doc,
+  getDoc,
   getDocs,
   query,
   serverTimestamp,
@@ -19,7 +20,7 @@ const CLOUDINARY_FOLDER = "kolpolipi/thumbnails";
 const COLLECTED_WRITER_ID = "admin_collected";
 const COLLECTED_BY_LABEL = "Collected by Kolpo Lipi";
 
-type EditorScreen = "CHOICE" | "EXISTING_PICKER" | "EDITOR";
+type EditorScreen = "CHOICE" | "EXISTING_PICKER" | "EDITOR" | "ANALYTICS";
 
 interface ExistingStorySummary {
   title: string;
@@ -30,13 +31,45 @@ interface ExistingStorySummary {
   lastUpdatedAt: number;
 }
 
+interface AnalyticsStoryRow {
+  title: string;
+  category: string;
+  chapters: number;
+  views: number;
+  likes: number;
+  isCompleted: boolean;
+}
+
+interface CategoryBreakdownRow {
+  category: string;
+  stories: number;
+  chapters: number;
+  views: number;
+}
+
+interface CollectedAnalyticsSummary {
+  displayName: string;
+  followersCount: number;
+  revenueEligible: boolean;
+  totalStories: number;
+  totalChapters: number;
+  completedStories: number;
+  ongoingStories: number;
+  totalViews: number;
+  totalLikes: number;
+  categories: CategoryBreakdownRow[];
+  topStories: AnalyticsStoryRow[];
+}
+
 function sanitizeKey(raw: string): string {
-  return raw
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9\u0980-\u09FF]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .slice(0, 40) || "story";
+  return (
+    raw
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9\u0980-\u09FF]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 40) || "story"
+  );
 }
 
 async function processAndCompressThumbnail(file: File): Promise<{
@@ -145,6 +178,10 @@ export default function CollectedStoriesPage() {
   const [existingStories, setExistingStories] = useState<ExistingStorySummary[]>([]);
   const [loadingStories, setLoadingStories] = useState(false);
   const [storySearch, setStorySearch] = useState("");
+
+  // Analytics state
+  const [analytics, setAnalytics] = useState<CollectedAnalyticsSummary | null>(null);
+  const [loadingAnalytics, setLoadingAnalytics] = useState(false);
 
   // Editor state
   const [storyTitle, setStoryTitle] = useState("");
@@ -263,6 +300,97 @@ export default function CollectedStoriesPage() {
     setShowRetryThumb(false);
     setStatusBanner(null);
     setScreen("EDITOR");
+  }
+
+  async function openCollectedAnalytics() {
+    setScreen("ANALYTICS");
+    setLoadingAnalytics(true);
+    setStatusBanner(null);
+
+    try {
+      const profileSnap = await getDoc(doc(db, "collected_profiles", COLLECTED_WRITER_ID));
+      const profileData = profileSnap.exists() ? (profileSnap.data() as Record<string, unknown>) : {};
+
+      const [byIdSnap, byFlagSnap] = await Promise.all([
+        getDocs(query(collection(db, "chapters"), where("writerId", "==", COLLECTED_WRITER_ID))),
+        getDocs(query(collection(db, "chapters"), where("isCollected", "==", true))),
+      ]);
+
+      const docsMap = new Map<string, Record<string, unknown>>();
+      byIdSnap.forEach((d) => docsMap.set(d.id, d.data() as Record<string, unknown>));
+      byFlagSnap.forEach((d) => docsMap.set(d.id, d.data() as Record<string, unknown>));
+
+      const approved = Array.from(docsMap.values()).filter(
+        (c) => String(c.approvalStatus || "APPROVED").trim().toUpperCase() === "APPROVED"
+      );
+
+      const storiesMap = new Map<string, AnalyticsStoryRow>();
+      const catMap = new Map<string, { stories: Set<string>; chapters: number; views: number }>();
+
+      let totalViews = 0;
+      let totalLikes = 0;
+
+      for (const ch of approved) {
+        const title = String(ch.storyTitle || "").trim();
+        if (!title) continue;
+        const cat = String(ch.category || "গল্প").trim() || "গল্প";
+        const views = Number(ch.totalViews || 0) || 0;
+        const likes = Number(ch.likesCount || 0) || 0;
+        const isCompleted = Boolean(ch.isCompleted || ch.isStoryCompleted || ch.isLastChapter);
+
+        totalViews += views;
+        totalLikes += likes;
+
+        const prevStory = storiesMap.get(title) || {
+          title,
+          category: cat,
+          chapters: 0,
+          views: 0,
+          likes: 0,
+          isCompleted: false,
+        };
+        prevStory.chapters += 1;
+        prevStory.views += views;
+        prevStory.likes += likes;
+        prevStory.isCompleted = prevStory.isCompleted || isCompleted;
+        storiesMap.set(title, prevStory);
+
+        const prevCat = catMap.get(cat) || { stories: new Set<string>(), chapters: 0, views: 0 };
+        prevCat.stories.add(title);
+        prevCat.chapters += 1;
+        prevCat.views += views;
+        catMap.set(cat, prevCat);
+      }
+
+      const storyRows = Array.from(storiesMap.values());
+      const categoryRows: CategoryBreakdownRow[] = Array.from(catMap.entries())
+        .map(([cat, v]) => ({
+          category: cat,
+          stories: v.stories.size,
+          chapters: v.chapters,
+          views: v.views,
+        }))
+        .sort((a, b) => b.views - a.views);
+
+      setAnalytics({
+        displayName: String(profileData.displayName || COLLECTED_BY_LABEL),
+        followersCount: Number(profileData.followersCount || 0) || 0,
+        revenueEligible: false,
+        totalStories: storyRows.length,
+        totalChapters: approved.length,
+        completedStories: storyRows.filter((s) => s.isCompleted).length,
+        ongoingStories: storyRows.filter((s) => !s.isCompleted).length,
+        totalViews,
+        totalLikes,
+        categories: categoryRows,
+        topStories: storyRows.sort((a, b) => b.views - a.views).slice(0, 10),
+      });
+    } catch (err) {
+      console.error(err);
+      setStatusBanner("Collected Profile অ্যানালিটিক্স লোড করা যায়নি।");
+    } finally {
+      setLoadingAnalytics(false);
+    }
   }
 
   async function openExistingStoriesPicker() {
@@ -494,7 +622,7 @@ export default function CollectedStoriesPage() {
 
   return (
     <div className="space-y-5 max-w-4xl">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900">✍️ কালেক্টেড গল্প (Collected)</h1>
           <p className="text-sm text-slate-600">
@@ -502,15 +630,26 @@ export default function CollectedStoriesPage() {
           </p>
         </div>
 
-        {screen !== "CHOICE" && (
-          <button
-            type="button"
-            onClick={() => setScreen("CHOICE")}
-            className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            ← ফিরে যান
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {screen !== "ANALYTICS" && (
+            <button
+              type="button"
+              onClick={openCollectedAnalytics}
+              className="rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100"
+            >
+              📊 অ্যানালিটিক্স
+            </button>
+          )}
+          {screen !== "CHOICE" && (
+            <button
+              type="button"
+              onClick={() => setScreen("CHOICE")}
+              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              ← ফিরে যান
+            </button>
+          )}
+        </div>
       </div>
 
       {statusBanner && (
@@ -522,7 +661,7 @@ export default function CollectedStoriesPage() {
       {screen === "CHOICE" && (
         <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
           <h2 className="text-base font-bold text-slate-900">আপনি কী করতে চান?</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <button
               type="button"
               onClick={startNewStoryEditor}
@@ -537,7 +676,153 @@ export default function CollectedStoriesPage() {
             >
               📚 আগের গল্পের নতুন পর্ব লিখুন
             </button>
+            <button
+              type="button"
+              onClick={openCollectedAnalytics}
+              className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3.5 text-sm font-bold text-blue-800 hover:bg-blue-100 transition"
+            >
+              📊 অ্যানালিটিক্স দেখুন
+            </button>
           </div>
+        </div>
+      )}
+
+      {screen === "ANALYTICS" && (
+        <div className="space-y-4">
+          <div className="bg-white rounded-xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">
+                📊 {analytics?.displayName || COLLECTED_BY_LABEL} — অ্যানালিটিক্স
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Archive Profile • Revenue Eligible: No (রাইটার আর্নিং যুক্ত হয় না)
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={loadingAnalytics}
+              onClick={openCollectedAnalytics}
+              className="rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+            >
+              {loadingAnalytics ? "রিফ্রেশ হচ্ছে..." : "🔄 রিফ্রেশ"}
+            </button>
+          </div>
+
+          {loadingAnalytics ? (
+            <div className="bg-white rounded-xl border border-slate-200 p-6 text-sm text-slate-500">
+              অ্যানালিটিক্স ডেটা লোড হচ্ছে...
+            </div>
+          ) : !analytics ? (
+            <div className="bg-white rounded-xl border border-slate-200 p-6 text-sm text-slate-500">
+              কোনো ডেটা পাওয়া যায়নি।
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="bg-white rounded-xl border border-slate-200 p-4">
+                  <div className="text-xs text-slate-500">Followers</div>
+                  <div className="text-xl font-bold text-slate-900 mt-1">
+                    {analytics.followersCount.toLocaleString()}
+                  </div>
+                </div>
+                <div className="bg-white rounded-xl border border-slate-200 p-4">
+                  <div className="text-xs text-slate-500">মোট গল্প</div>
+                  <div className="text-xl font-bold text-slate-900 mt-1">
+                    {analytics.totalStories.toLocaleString()}
+                  </div>
+                </div>
+                <div className="bg-white rounded-xl border border-slate-200 p-4">
+                  <div className="text-xs text-slate-500">মোট পর্ব</div>
+                  <div className="text-xl font-bold text-slate-900 mt-1">
+                    {analytics.totalChapters.toLocaleString()}
+                  </div>
+                </div>
+                <div className="bg-white rounded-xl border border-slate-200 p-4">
+                  <div className="text-xs text-slate-500">মোট ভিউ</div>
+                  <div className="text-xl font-bold text-blue-700 mt-1">
+                    {analytics.totalViews.toLocaleString()}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="bg-white rounded-xl border border-slate-200 p-4">
+                  <div className="text-xs text-slate-500">চলমান গল্প</div>
+                  <div className="text-lg font-bold text-amber-700 mt-1">
+                    {analytics.ongoingStories}
+                  </div>
+                </div>
+                <div className="bg-white rounded-xl border border-slate-200 p-4">
+                  <div className="text-xs text-slate-500">সমাপ্ত গল্প</div>
+                  <div className="text-lg font-bold text-emerald-700 mt-1">
+                    {analytics.completedStories}
+                  </div>
+                </div>
+                <div className="bg-white rounded-xl border border-slate-200 p-4">
+                  <div className="text-xs text-slate-500">মোট লাইক</div>
+                  <div className="text-lg font-bold text-slate-900 mt-1">
+                    {analytics.totalLikes.toLocaleString()}
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+                <h3 className="text-sm font-bold text-slate-900">ক্যাটাগরি অনুযায়ী ব্রেকডাউন</h3>
+                {analytics.categories.length === 0 ? (
+                  <p className="text-sm text-slate-500">কোনো ক্যাটাগরি ডেটা নেই।</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {analytics.categories.map((cat) => (
+                      <div
+                        key={cat.category}
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 flex items-center justify-between text-sm"
+                      >
+                        <div>
+                          <div className="font-bold text-slate-900">{cat.category}</div>
+                          <div className="text-xs text-slate-500">
+                            {cat.stories} গল্প • {cat.chapters} পর্ব
+                          </div>
+                        </div>
+                        <div className="text-xs font-bold text-blue-700">
+                          👁️ {cat.views.toLocaleString()}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+                <h3 className="text-sm font-bold text-slate-900">শীর্ষ সংগৃহীত গল্প (ভিউ অনুযায়ী)</h3>
+                {analytics.topStories.length === 0 ? (
+                  <p className="text-sm text-slate-500">কোনো গল্প পাওয়া যায়নি।</p>
+                ) : (
+                  <div className="divide-y divide-slate-100">
+                    {analytics.topStories.map((story, idx) => (
+                      <div
+                        key={story.title}
+                        className="py-2.5 flex items-center justify-between gap-3 text-sm"
+                      >
+                        <div>
+                          <div className="font-bold text-slate-900">
+                            {idx + 1}. {story.title}
+                          </div>
+                          <div className="text-xs text-slate-500">
+                            {story.category} • {story.chapters} পর্ব •{" "}
+                            {story.isCompleted ? "সমাপ্ত" : "চলমান"}
+                          </div>
+                        </div>
+                        <div className="text-right text-xs font-semibold text-slate-700 shrink-0">
+                          <div>👁️ {story.views.toLocaleString()}</div>
+                          <div className="text-slate-500">❤️ {story.likes.toLocaleString()}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </div>
       )}
 
